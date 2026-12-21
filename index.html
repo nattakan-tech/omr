@@ -202,7 +202,7 @@ table.st tr.tot td{font-weight:800}
 <input type="text" id="nm" aria-label="ชื่อ" placeholder="ชื่อ (ไม่ใส่ก็ได้)" autocomplete="off" style="margin-top:8px"></div>
 <div id="absentbox" class="absent" hidden>ขาดสอบ (ไม่พบรอยกาเลย)<div class="mute" style="font-weight:400;margin-top:4px">ถ้ามีรอยกาจริง แตะ "ไม่ใช่ขาดสอบ" ด้านล่าง</div></div>
 <div id="scorebox"><div class="card"><div class="score" id="score"></div><div class="mute" id="sum" style="text-align:center"></div></div>
-<div class="card"><canvas id="view" style="cursor:pointer"></canvas><p class="mute"><b>แตะช่องในรูปเพื่อเปลี่ยนคำตอบ</b> (แตะซ้ำ = ไม่ตอบ)<br>เขียว = ถูก · แดง = ผิด · กรอบเขียว = เฉลย · เส้นประ = ไม่ได้ตอบ · ส้ม = ควรดู</p></div>
+<div class="card"><canvas id="view" style="cursor:pointer"></canvas><p class="mute"><b>แตะช่องในรูปเพื่อเปลี่ยนคำตอบ</b> (แตะซ้ำ = ไม่ตอบ)<br>เขียว = ถูก · แดง = ผิด · กรอบเขียว = เฉลย · เส้นประ = ไม่ได้ตอบ · ส้ม = ควรดู<br><span style="color:#1e88e5">เส้นฟ้า = ช่องที่แอปอ่าน ถ้าไม่ทับเส้นในกระดาษ กด ปรับมุม</span></p></div>
 <div class="card" id="flagbox" hidden><b>ข้อที่ควรตรวจดู</b><div id="flagq"></div></div>
 <div class="card" id="adjust" hidden><p class="mute" style="margin-top:0">ลากจุดแดงไปที่ 4 มุมของตาราง</p><canvas id="photo" style="touch-action:none"></canvas>
 <div class="row" style="margin-top:8px"><button id="rot">หมุนรูป 90°</button><button class="pri" id="again">อ่านใหม่</button></div></div>
@@ -618,13 +618,13 @@ for(const id of ['fk','fkg'])$(id).onchange=async()=>{
   busy=false;
 };
 function drawKeyRead(){
-  const n=F.n,rs=K.rs.slice(0,n),as=K.ans.slice(0,n);paint($('kview'),K.rc,rs,as,as,false);
+  const n=F.n,rs=K.rs.slice(0,n),as=K.ans.slice(0,n);paint($('kview'),K.rc,rs,as,as,false,true);
   const bad=[];for(let i=0;i<n;i++)if(as[i]<0)bad.push(i);
   $('kflag').replaceChildren(...bad.map(i=>qRow(i,k=>K.ans[i]===k?'on':'',k=>{K.ans[i]=K.ans[i]===k?-1:k;drawKeyRead();})));
   $('kmsg').textContent=bad.length?'ยังไม่มีคำตอบ '+bad.length+' ข้อ (ข้อ '+bad.map(i=>i+1).join(', ')+') แตะเลือกในรูปหรือด้านบน':'อ่านได้ครบ '+n+' ข้อ เทียบกับกระดาษอีกครั้งแล้วกดใช้';
   $('kuse').disabled=bad.length>0;
 }
-$('kview').onclick=e=>{if(!K)return;const h=hitCell($('kview'),e,K.rs.slice(0,F.n));if(!h)return;const [i,k]=h;K.ans[i]=K.ans[i]===k?-1:k;drawKeyRead();toast('เฉลยข้อ '+(i+1)+(K.ans[i]<0?' = ว่าง':' = '+TH[k]));};
+$('kview').onclick=e=>{if(!K)return;const h=hitCell($('kview'),e,K.rs.slice(0,F.n));if(!h)return;const [i,k]=h;K.ans[i]=K.ans[i]===k?-1:k;drawKeyRead();flashCell($('kview'),K.rs[i].cells[k],7,drawKeyRead);toast('เฉลยข้อ '+(i+1)+(K.ans[i]<0?' = ว่าง':' = '+TH[k]));};
 $('kuse').onclick=()=>{F.key=K.ans.slice(0,F.n);K=null;$('keyread').hidden=true;say('');drawKeys();toast('ใช้เฉลย '+F.n+' ข้อแล้ว');};
 async function saveForm(){
   const ex={id:F.id||undefined,room:$('froom').value.trim(),subject:$('fsub').value.trim(),n:F.n,key:keyStr(F.key,F.n),students:Math.max(0,Math.min(100,parseInt($('fst').value)||0))};
@@ -721,6 +721,7 @@ function drawCardImg(cv,o){
     if(f){g.strokeStyle='#f08c00';g.lineWidth=3;g.strokeRect(l.x,l.y+1,r.x+r.w-l.x,l.h-2);}
     else if(a<0&&!o.absent){g.setLineDash([5,4]);g.strokeStyle='#8a8a8a';g.lineWidth=2;g.strokeRect(l.x+1,l.y+2,r.x+r.w-l.x-2,l.h-4);g.setLineDash([]);}
   });
+  if(!o.saved)drawGrid(g,B.cells,1.2);
   if(o.absent){g.fillStyle='rgba(255,255,255,.55)';g.fillRect(0,0,cv.width,cv.height);g.fillStyle='#b86e00';g.font='bold 44px system-ui';g.textAlign='center';g.fillText('ขาดสอบ',cv.width/2,cv.height/2);}
 }
 function processCanvas(im,who,src){
@@ -778,7 +779,7 @@ function drawBatch(){
     if(o.base&&!o.error){
       const cv=add('canvas');cv.style.cursor='pointer';drawCardImg(cv,o);
       if(!o.saved)cv.onclick=e=>{const h=hitCell(cv,e,o.base.cells.map(cells=>({cells})));if(!h)return;const [i,k]=h;
-        o.ans[i]=o.ans[i]===k?-1:k;o.flags[i]='';o.absent=false;const t2=marksOf(o);st.textContent=t2.right+'/'+t2.max;drawCardImg(cv,o);retag();
+        o.ans[i]=o.ans[i]===k?-1:k;o.flags[i]='';o.absent=false;const t2=marksOf(o);st.textContent=t2.right+'/'+t2.max;drawCardImg(cv,o);flashCell(cv,o.base.cells[i][k],4,()=>drawCardImg(cv,o));retag();
         toast('เลขที่ '+o.who+' ข้อ '+(i+1)+(o.ans[i]<0?' = ไม่ตอบ':' = '+TH[k])+(S.key[i]==null?'':o.ans[i]===S.key[i]?' ✓':' ✗'));dock();};
     }
     if(!o.saved){const rr=add('div',{className:'row'});rr.style.marginTop='8px';
@@ -796,13 +797,19 @@ async function openEdit(o,from){
   $('edtitle').textContent=examTitle(X);$('nm').value=o.name||'';$('head').src=o.head||'';$('head').hidden=!o.head;$('who').value=o.who;$('adjust').hidden=!o.low;if(o.low)drawPhoto();
   armed='';go('edit');paintEdit();
 }
-function paint(c,rect,res,ans,key,showKey){
+/* faint grid where the app reads each box, so taps can be checked against the printed lines */
+const GRID='rgba(30,136,229,.5)';
+function drawGrid(g,cellsList,lw){g.save();g.strokeStyle=GRID;g.lineWidth=lw;cellsList.forEach(cs=>cs.forEach(x=>g.strokeRect(x.x,x.y,x.w,x.h)));g.restore();}
+function flashCell(cv,cell,lw,redraw){const g=cv.getContext('2d');g.save();g.strokeStyle='#1e88e5';g.lineWidth=lw;g.strokeRect(cell.x-lw/2,cell.y-lw/2,cell.w+lw,cell.h+lw);g.restore();
+  clearTimeout(cv._fl);cv._fl=setTimeout(redraw,550);}
+function paint(c,rect,res,ans,key,showKey,grid){
   const cw=[303,596.5,893,1200][Math.ceil(res.length/15)-1]+4;c.width=Math.min(cw,1200);c.height=830;const g=c.getContext('2d');g.putImageData(new ImageData(rect,W,H),0,0);
   res.forEach((q,i)=>{q.cells.forEach((x,k)=>{
     if(ans[i]===k||(ans[i]<0&&q.marked.includes(k))){g.fillStyle=key[i]===k&&ans[i]===k?'rgba(30,170,90,.4)':'rgba(230,50,40,.4)';g.fillRect(x.x,x.y,x.w,x.h);}
     if(showKey&&key[i]===k&&ans[i]!==k){g.strokeStyle='#0a9d4f';g.lineWidth=4;g.strokeRect(x.x+3,x.y+3,x.w-6,x.h-6);}});
     if(q.flag){const a=q.cells[0],b=q.cells[4];g.strokeStyle='#f08c00';g.lineWidth=4;g.strokeRect(a.x,a.y+1,b.x+b.w-a.x,a.h-2);}
-    else if(ans[i]<0&&showKey){const a=q.cells[0],b=q.cells[4];g.setLineDash([8,6]);g.strokeStyle='#8a8a8a';g.lineWidth=3;g.strokeRect(a.x+2,a.y+3,b.x+b.w-a.x-4,a.h-6);g.setLineDash([]);}});}
+    else if(ans[i]<0&&showKey){const a=q.cells[0],b=q.cells[4];g.setLineDash([8,6]);g.strokeStyle='#8a8a8a';g.lineWidth=3;g.strokeRect(a.x+2,a.y+3,b.x+b.w-a.x-4,a.h-6);g.setLineDash([]);}});
+  if(grid)drawGrid(g,res.map(q=>q.cells),2);}
 function paintEdit(){
   const ab=it.absent;$('absentbox').hidden=!ab;$('scorebox').hidden=ab;
   $('toggleAbsent').textContent=ab?'ไม่ใช่ขาดสอบ — ให้ตรวจเป็นกระดาษคำตอบ':'ทำเป็นขาดสอบ';
@@ -810,13 +817,13 @@ function paintEdit(){
     let right=0,max=0;for(let i=0;i<S.n;i++)if(S.key[i]!=null){max++;if(ans[i]===S.key[i])right++;}
     const nf=res.filter(q=>q.flag).length,nb=ans.slice(0,S.n).filter(a=>a<0).length;
     $('score').textContent=right+' / '+max;$('sum').textContent=(nf?'ควรตรวจดู '+nf+' ข้อ':'ตรวจเสร็จ')+(nb?' · ไม่ได้ตอบ '+nb+' ข้อ':'');
-    paint($('view'),rect,res,ans,S.key,true);$('flagbox').hidden=!nf;
+    paint($('view'),rect,res,ans,S.key,true,true);$('flagbox').hidden=!nf;
     $('flagq').replaceChildren(...res.map((q,i)=>q.flag?qRow(i,k=>(ans[i]===k?'on':'')+(S.key[i]===k?' key':''),k=>{ans[i]=ans[i]===k?-1:k;q.flag='';paintEdit();}):null).filter(Boolean));
   }
   dock();
 }
 $('view').onclick=e=>{if(!res)return;const h=hitCell($('view'),e,res);if(!h)return;const [i,k]=h;
-  ans[i]=ans[i]===k?-1:k;res[i].flag='';paintEdit();toast('ข้อ '+(i+1)+(ans[i]<0?' = ไม่ตอบ':' = '+TH[k])+(S.key[i]==null?'':ans[i]===S.key[i]?' ✓':' ✗'));};
+  ans[i]=ans[i]===k?-1:k;res[i].flag='';paintEdit();flashCell($('view'),res[i].cells[k],7,paintEdit);toast('ข้อ '+(i+1)+(ans[i]<0?' = ไม่ตอบ':' = '+TH[k])+(S.key[i]==null?'':ans[i]===S.key[i]?' ✓':' ✗'));};
 $('who').oninput=()=>{it.who=$('who').value;if(it.nameAuto){it.name=nameOf(it.who);$('nm').value=it.name;}armed='';dock();};
 $('nm').oninput=()=>{it.name=$('nm').value;it.nameAuto=!it.name;};
 $('toggleAbsent').onclick=()=>{it.absent=!it.absent;it.low=false;$('adjust').hidden=true;paintEdit();};
