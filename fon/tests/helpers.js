@@ -13,12 +13,13 @@ exports.ctx=async(B,be,opt={})=>{const c=await B.b.newContext({viewport:{width:3
   if(!opt.nologin)await c.addInitScript(u=>{if(!localStorage.getItem('fon.url')){localStorage.setItem('fon.url',u);localStorage.setItem('fon.pin','123456');}},URL_);
   return {c,net}};
 exports.open=async(B,c)=>{const p=await c.newPage();p.on('pageerror',e=>console.log('PAGEERROR',e.message));await p.goto(B.base);return p};
-/* Runs in the page: a photo of a filled-in sheet drawn by the app's own printing code. o={no:'07', cfg, skew, dim, noise, blur, rot, fill (0-1 darkness), cut}
+/* Runs in the page: a photo of a filled-in sheet drawn by the app's own printing code. o={no:'07', cfg, skew, dim, noise, blur, rot, fill (0-1 darkness), cut, name (written on the name line)}
    ans[i] = choice, -1 blank, or [a,b] for two bubbles. Returns a jpeg data url. */
 exports.synth=`(async function(ans,o={}){
  await assets;const cfg=o.cfg||S,L=layout(cfg),k=16,rnd=(s=>()=>(s=Math.imul(s^s>>>15,1|s),s^=s+Math.imul(s^s>>>7,61|s),((s^s>>>14)>>>0)/4294967296))(o.seed||7);
  const c=document.createElement('canvas');c.width=L.W*k;c.height=L.H*k;const g=c.getContext('2d');g.fillStyle='#f7f6f2';g.fillRect(0,0,c.width,c.height);drawSheet(g,cfg,Object.assign({},HEAD0),0,0,k,logoImg);
  const blob=(b,f)=>{const v=Math.round(235-190*f);g.fillStyle='rgb('+v+','+v+','+(v+5)+')';g.beginPath();for(let a=0;a<12;a++){const r=L.r*k*(.8+.22*rnd()),t=a*Math.PI/6;g.lineTo(b.x*k+r*Math.cos(t),b.y*k+r*Math.sin(t));}g.fill();};
+ if(o.name){g.textAlign='left';g.fillStyle='#555';g.font='italic 400 '+3.6*k+'px Sheet';g.fillText(o.name,18*k,20*k);}
  if(o.no)[...o.no].forEach((d,i)=>{if(d!=='-')blob(L.id[i][+d],o.fill||.75);});
  ans.forEach((a,i)=>[].concat(a).forEach(v=>{if(v>=0&&L.q[i])blob(L.q[i][v],o.fill||.75);}));
  const W=1350,H=1800,sk=o.skew||0,sc=Math.min(W*.86/(o.rot%2?L.H:L.W),H*.86/(o.rot%2?L.W:L.H))*(o.scale||1),odd=(o.rot||0)%2,w=(odd?L.H:L.W)*sc,h=(odd?L.W:L.H)*sc,x=(W-w)/2+(o.cut?w*.2:0),y=(H-h)/2,j=()=>sk*w*(rnd()-.5);

@@ -263,7 +263,7 @@ function scoreSheet_(room, exam) {
   if (!s) {
     s = b.insertSheet(name);
     s.getRange(1, 1, 1, 4).setValues([['เลขที่', 'ชื่อ', 'คะแนน', 'รูป']]).setFontWeight('bold');
-    s.setFrozenRows(1); s.setColumnWidth(2, 200); s.setColumnWidth(4, 190);
+    s.setFrozenRows(1); s.setColumnWidth(2, 200); s.setColumnWidth(4, IMG_W_);
     s.getRange(2, 1, 999, 3).setVerticalAlignment('middle');
     s.getRange(2, 3, 999, 1).setHorizontalAlignment('center');
     s.setConditionalFormatRules([SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo('ขาด').setBackground('#e3e3e3').setRanges([s.getRange(2, 3, 999, 1)]).build()]);
@@ -277,6 +277,7 @@ function folder_(room, exam) {
   const it = top.getFoldersByName(sub); return it.hasNext() ? it.next() : top.createFolder(sub);
 }
 
+const IMG_W_ = 240; /* กว้างของช่องรูป (พิกเซล) รูปเป็นกระดาษทั้งแผ่น ให้พออ่านชื่อได้ */
 const IMG_ID_ = /\/d\/([\w-]+)/;
 /* ops: [{op:'save', exam, who, name, ans|absent, img?} | {op:'del', exam, who}]  คะแนนคิดที่นี่จากเฉลยในชีต */
 function saveResults_(ops) {
@@ -323,7 +324,8 @@ function saveResults_(ops) {
       const file = c.folder.createFile(Utilities.newBlob(Utilities.base64Decode(item.img.split(',')[1]), 'image/jpeg', 'เลขที่ ' + who + '.jpg'));
       try { file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (e) { shared = false; }
       s.getRange(row, 4).setFormula('=IMAGE("https://lh3.googleusercontent.com/d/' + file.getId() + '")');
-      s.setRowHeight(row, 120);
+      if (!c.wide) { c.wide = true; if (s.getColumnWidth(4) < IMG_W_) s.setColumnWidth(4, IMG_W_); }
+      s.setRowHeight(row, Math.round(IMG_W_ * 1.42));
     } else if (item.absent) { oldImg(); s.getRange(row, 4).clearContent(); s.setRowHeight(row, 24); }
     out.push({ ok: true, shared: shared, score: score });
   });
