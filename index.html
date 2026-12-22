@@ -59,6 +59,9 @@ label.f{display:block;font-weight:600;margin:12px 0 6px}
 .q button.on{background:var(--accbg);border-color:var(--accbg);color:#fff}.q button.wrong{background:var(--bad);border-color:var(--bad);color:#fff}.q button.key{border:2.5px solid var(--acc)}
 canvas{display:block;width:100%;border-radius:10px}
 .clash{font-weight:400;font-size:16px;border-color:var(--warn)}
+.lit{animation:lit 1.6s ease-out}@keyframes lit{0%,45%{background:var(--okbg)}}
+#loupe{position:fixed;z-index:55;width:150px;height:150px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1.5px #0008,0 6px 20px #0006;pointer-events:none}
+#photo{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .tag{display:inline-block;border-radius:8px;padding:2px 8px;font-size:13px;font-weight:600}.t-ok{background:var(--okbg)}.t-warn{background:var(--warnbg);color:var(--warn)}.t-bad{background:var(--badbg);color:var(--bad)}
 .dock{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--card);border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
 .dock>div{max-width:560px;margin:auto;display:flex;gap:8px}.dock button{flex:1}.dock .pri{flex:2.2;min-height:56px;font-size:19px}
@@ -211,7 +214,7 @@ table.st tr.tot td{font-weight:800}
 <div id="scorebox"><div class="card"><div class="score" id="score"></div><div class="mute" id="sum" style="text-align:center"></div></div>
 <div class="card"><canvas id="view" style="cursor:pointer"></canvas><p class="mute"><b>แตะช่องในรูปเพื่อเปลี่ยนคำตอบ</b> (แตะซ้ำ = ไม่ตอบ)<br>เขียว = ถูก · แดง = ผิด · กรอบเขียว = เฉลย · เส้นประ = ไม่ได้ตอบ · ส้ม = ควรดู<br><span style="color:#1565c0">เส้นฟ้า = ช่องที่แอปอ่าน ถ้าไม่ทับเส้นในกระดาษ กด ปรับมุม</span></p></div>
 <div class="card" id="flagbox" hidden><b>ข้อที่ควรตรวจดู</b><div id="flagq"></div></div>
-<div class="card" id="adjust" hidden><p class="mute" style="margin-top:0">ลากจุดแดงไปที่ 4 มุมของตาราง</p><canvas id="photo" style="touch-action:none"></canvas>
+<div class="card" id="adjust" hidden><p class="mute" style="margin-top:0">ลากให้กรอบแดงทับขอบตารางทั้ง 4 มุม วางนิ้วห่างจากจุดได้ จุดจะขยับตามนิ้ว</p><canvas id="photo"></canvas>
 <div class="row" style="margin-top:8px"><button id="rot">หมุนรูป 90°</button><button class="pri" id="again">อ่านใหม่</button></div></div>
 <button id="fix" style="width:100%">ตารางเหลื่อม? ลากมุมปรับ</button></div>
 <button id="toggleAbsent" style="width:100%;margin-top:10px"></button>
@@ -253,6 +256,7 @@ table.st tr.tot td{font-weight:800}
 </main></div>
 <nav class="tabs" id="tabs"><button data-tab="home" class="on"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></svg>ชุดข้อสอบ</button><button data-tab="settings"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>ตั้งค่า</button></nav>
 <div class="dock" id="dock" hidden><div id="dockbtns"></div></div>
+<canvas id="loupe" width="450" height="450" hidden></canvas>
 <div id="toast" hidden><span id="tmsg"></span><button id="tundo" hidden>ย้อนกลับ</button></div>
 
 <script>
@@ -663,10 +667,20 @@ const examTitle=e=>[e.subject,e.room&&('ห้อง '+e.room)].filter(Boolean).
 
 /* ---------- navigation ---------- */
 let view='home';const stack=[];
+/* where each screen was scrolled to: a screen opened anew starts at the top, one returned to stays where it was */
+const scrollAt={};if('scrollRestoration' in history)history.scrollRestoration='manual';
 const VIEWS=['home','settings','form','exam','list','batch','edit','detail'];
-function go(v,push=true){if(push&&view!==v)stack.push(view);view=v;for(const x of VIEWS)$('v-'+x).hidden=x!==v;$('tabs').hidden=!['home','settings'].includes(v);document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===v));dock();scrollTo(0,0);syncHistory();}
+function go(v,push=true){if(v!==view){scrollAt[view]=scrollY;if(push)scrollAt[v]=0;}if(push&&view!==v)stack.push(view);view=v;for(const x of VIEWS)$('v-'+x).hidden=x!==v;$('tabs').hidden=!['home','settings'].includes(v);document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===v));dock();scrollTo(0,scrollAt[v]||0);syncHistory();}
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{stack.length=0;if(b.dataset.tab==='home')drawHome();go(b.dataset.tab,false);});
-function back(){const v=stack.pop()||'home';if(v==='exam'&&X)drawExam();if(v==='list'&&X)drawList();if(v==='home')drawHome();if(v==='batch')drawBatch();go(v,false);}
+/* bring one person's row or card into view and light it up briefly */
+function showPlace(box,key){
+  const e=[...$(box).children].find(x=>x.dataset.key===String(key));if(!e)return;
+  const r=e.getBoundingClientRect(),low=innerHeight-($('dock').hidden?0:$('dock').offsetHeight);
+  if(r.top<80||(r.bottom>low&&r.top>low*.5))scrollTo(0,Math.max(0,scrollY+r.top-90));
+  e.classList.remove('lit');void e.offsetWidth;e.classList.add('lit');setTimeout(()=>e.classList.remove('lit'),1600);
+}
+function back(){const was=view,who=D&&D.who,card=lastCard;const v=stack.pop()||'home';if(v==='exam'&&X)drawExam();if(v==='list'&&X)drawList();if(v==='home')drawHome();if(v==='batch')drawBatch();go(v,false);
+  if(was==='detail'&&v==='list'&&who!=null)showPlace('results',who);if(was==='edit'&&v==='batch'&&card)showPlace('items',card.id);}
 document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>backFrom(view));
 function backFrom(v){
   if(v==='batch'&&saving){toast('กำลังบันทึก รอสักครู่');return;}
@@ -772,7 +786,7 @@ async function saveForm(){
   try{
     const r=await api('saveExam',ex);await refreshHome();const e=EXAMS.find(x=>x.id===r.id);
     if(r.rescored)toast('คิดคะแนนใหม่ '+r.rescored+' คนตามเฉลยใหม่ (รูปเดิมในชีตยังเป็นสีตามเฉลยเก่า)');else toast('บันทึกชุดข้อสอบแล้ว');
-    stack.pop();if(!old){stack.length=0;stack.push('home');}view='exam';await openExam(e,false);
+    stack.pop();if(!old){stack.length=0;stack.push('home');}scrollAt.exam=old?scrollAt.exam:0;view='exam';await openExam(e,false);
   }catch(e){say(e.message);dock();}
 }
 let armedSave=false;
@@ -823,7 +837,7 @@ function drawList(){
       ab?el('span',{className:'tag t-warn',textContent:'ขาดสอบ'}):el('span',{className:'rank'},icon('award'),String(r.rank)));
     const line=el('div',{className:'rk'},el('span',{},icon('sum'),ab?'–':String(r.score)));
     if(c)line.append(el('span',{className:'ok'},icon('ok'),String(c.ok)),el('span',{className:'no'},icon('no'),String(c.no)),el('span',{className:'bl'},icon('blank'),String(c.bl)));
-    const d=el('div',{className:'li col'},top,line);d.onclick=()=>openDetail(r.who);return d;})
+    const d=el('div',{className:'li col'},top,line);d.dataset.key=r.who;d.onclick=()=>openDetail(r.who);return d;})
     :[el('div',{className:'li',style:'cursor:default'},el('span',{className:'mute',textContent:'ยังไม่มีผล กด เริ่มสแกน เพื่อเริ่ม'}))]));
 }
 $('sort').onchange=drawList;
@@ -897,7 +911,7 @@ $('f1').onchange=async()=>{
 };
 
 /* ---------- many photos ---------- */
-let batch=[],batchRun=0,saving=false;
+let batch=[],batchRun=0,saving=false,cardNo=0,lastCard=null;
 $('f2').onchange=async()=>{
   const files=[...$('f2').files];$('f2').value='';if(!files.length||busy)return;
   busy=true;batch=[];const run=++batchRun;$('btitle').textContent=examTitle(X);$('start').value=nextNo(0);go('batch');let n=parseInt($('start').value)||1;
@@ -912,8 +926,8 @@ $('f2').onchange=async()=>{
 $('start').oninput=()=>{const f=parseInt($('start').value);if(f>=0){batch.forEach((x,i)=>{if(!x.saved){x.who=String(f+i);if(x.nameAuto)x.name=nameOf(x.who);}});drawBatch();}};
 function drawBatch(){
   $('items').replaceChildren(...batch.map(o=>{
-    const d=el('div',{className:'card'}),add=(t,p)=>{const e=el(t,p);d.append(e);return e;};
-    if(o.head)add('img',{src:o.head,alt:'',style:'width:100%;border-radius:8px'});
+    const d=el('div',{className:'card'});d.dataset.key=o.id||(o.id='c'+(++cardNo));const add=(t,p)=>{const e=el(t,p);d.append(e);return e;};
+    if(o.head)add('img',{src:o.head,alt:'',width:600,height:88,style:'width:100%;height:auto;border-radius:8px'});   // known size: nothing below moves while it loads
     const r=add('div',{className:'row'});r.style.marginTop='8px';
     const w=el('input',{type:'text',className:'num',value:o.who,disabled:!!o.saved,inputMode:'numeric'});w.setAttribute('aria-label','เลขที่');
     const nm=el('input',{type:'text',placeholder:'ชื่อ (ไม่ใส่ก็ได้)',value:o.name||'',disabled:!!o.saved,autocomplete:'off'});nm.setAttribute('aria-label','ชื่อ');
@@ -942,7 +956,7 @@ function drawBatch(){
 /* ---------- editor ---------- */
 let it=null,img=null,corners=null,rect=null,res=null,ans=[];
 async function openEdit(o,from){
-  it=o;it.from=from;img=await imgOf(o);const d=img.getContext('2d').getImageData(0,0,img.width,img.height).data;
+  it=o;it.from=from;lastCard=o;img=await imgOf(o);const d=img.getContext('2d').getImageData(0,0,img.width,img.height).data;
   corners=o.corners.map(p=>p.slice());rect=warp(d,img.width,img.height,corners);res=read(rect,S.n);
   ans=res.map((q,i)=>i<o.ans.length?o.ans[i]:q.ans);res.forEach((q,i)=>{if(i<o.flags.length)q.flag=o.flags[i];});
   $('edtitle').textContent=examTitle(X);$('nm').value=o.name||'';$('head').src=o.head||'';$('head').hidden=!o.head;$('who').value=o.who;$('adjust').hidden=!o.low;if(o.low)drawPhoto();
@@ -979,15 +993,26 @@ $('who').oninput=()=>{it.who=$('who').value;if(it.nameAuto){it.name=nameOf(it.wh
 $('nm').oninput=()=>{it.name=$('nm').value;it.nameAuto=!it.name;};
 $('toggleAbsent').onclick=()=>{it.absent=!it.absent;it.low=false;$('adjust').hidden=true;paintEdit();};
 function keepEdit(){it.ans=ans.slice();it.flags=res.map(q=>q.flag);it.corners=corners;it.who=$('who').value.trim();it.name=$('nm').value.trim();it.low=false;it.head=headerOf(img,corners);it.base=makeBase(rect,res);}
-function drawPhoto(){const c=$('photo');c.width=img.width;c.height=img.height;const g=c.getContext('2d');g.drawImage(img,0,0);
-  g.strokeStyle='#ff2d2d';g.lineWidth=img.width/250;g.beginPath();corners.forEach((p,i)=>i?g.lineTo(...p):g.moveTo(...p));g.closePath();g.stroke();
-  g.fillStyle='rgba(255,45,45,.55)';for(const p of corners){g.beginPath();g.arc(p[0],p[1],img.width/45,0,7);g.fill();}}
-let drag=-1;const pos=e=>{const r=$('photo').getBoundingClientRect();return [(e.clientX-r.left)*img.width/r.width,(e.clientY-r.top)*img.height/r.height];};
-$('photo').onpointerdown=e=>{const p=pos(e);let m=1e9;corners.forEach((c,i)=>{const d=Math.hypot(c[0]-p[0],c[1]-p[1]);if(d<m){m=d;drag=i;}});$('photo').setPointerCapture(e.pointerId);};
-$('photo').onpointermove=e=>{if(drag>=0){corners[drag]=pos(e);drawPhoto();}};
-$('photo').onpointerup=$('photo').onpointercancel=()=>drag=-1;
+function drawPhoto(){const c=$('photo');if(c.width!==img.width||c.height!==img.height){c.width=img.width;c.height=img.height;}
+  const g=c.getContext('2d'),u=img.width/390;g.drawImage(img,0,0);drawFrame(g,u);
+  corners.forEach((p,i)=>{g.beginPath();g.arc(p[0],p[1],(i===drag?13:10)*u,0,7);g.fillStyle=i===drag?'rgba(255,45,45,.12)':'rgba(255,45,45,.3)';g.fill();g.lineWidth=2.5*u;g.stroke();});}  // rings: the corner itself stays visible
+function drawFrame(g,u){g.strokeStyle='#ff2d2d';g.lineWidth=1.6*u;g.beginPath();corners.forEach((p,i)=>i?g.lineTo(...p):g.moveTo(...p));g.closePath();g.stroke();}
+/* magnifier while dragging, on the side of the screen away from the finger */
+function drawLoupe(e){
+  const c=$('loupe'),g=c.getContext('2d'),p=corners[drag],shown=$('photo').getBoundingClientRect().width,z=2.6*(c.width/150)*shown/img.width;
+  c.style.left=e.clientX>innerWidth/2?'14px':(innerWidth-164)+'px';c.style.top=e.clientY>innerHeight*.45?'calc(14px + env(safe-area-inset-top))':(innerHeight-164-$('dock').offsetHeight)+'px';c.hidden=false;
+  g.setTransform(1,0,0,1,0,0);g.fillStyle='#777';g.fillRect(0,0,c.width,c.height);
+  g.setTransform(z,0,0,z,c.width/2-p[0]*z,c.height/2-p[1]*z);g.drawImage(img,0,0);drawFrame(g,1.5/z*3/1.6);
+  g.setTransform(1,0,0,1,c.width/2,c.height/2);for(const [col,w] of [['#fff',7],['#1565c0',3]]){g.strokeStyle=col;g.lineWidth=w;g.beginPath();for(const [x,y] of [[1,0],[-1,0],[0,1],[0,-1]]){g.moveTo(x*14,y*14);g.lineTo(x*60,y*60);}g.stroke();}
+}
+/* the nearest corner follows the finger's movement; it never jumps under the finger */
+let drag=-1,dragId=null,grab=[0,0];const pos=e=>{const r=$('photo').getBoundingClientRect();return [(e.clientX-r.left)*img.width/r.width,(e.clientY-r.top)*img.height/r.height];};
+$('photo').onpointerdown=e=>{if(drag>=0)return;const p=pos(e);let m=1e9;corners.forEach((c,i)=>{const d=Math.hypot(c[0]-p[0],c[1]-p[1]);if(d<m){m=d;drag=i;}});
+  dragId=e.pointerId;grab=[corners[drag][0]-p[0],corners[drag][1]-p[1]];try{$('photo').setPointerCapture(e.pointerId);}catch(x){}drawPhoto();drawLoupe(e);};
+$('photo').onpointermove=e=>{if(drag<0||e.pointerId!==dragId)return;const p=pos(e),lim=(v,n)=>Math.min(n,Math.max(0,v));corners[drag]=[lim(p[0]+grab[0],img.width),lim(p[1]+grab[1],img.height)];drawPhoto();drawLoupe(e);};
+$('photo').onpointerup=$('photo').onpointercancel=e=>{if(e.pointerId!==dragId)return;drag=-1;dragId=null;$('loupe').hidden=true;drawPhoto();};
 $('fix').onclick=()=>{$('adjust').hidden=!$('adjust').hidden;if(!$('adjust').hidden)drawPhoto();};
-$('again').onclick=()=>{const d=img.getContext('2d').getImageData(0,0,img.width,img.height).data;rect=warp(d,img.width,img.height,corners);res=read(rect,S.n);ans=res.map(q=>q.ans);$('adjust').hidden=true;it.absent=false;paintEdit();};
+$('again').onclick=()=>{const d=img.getContext('2d').getImageData(0,0,img.width,img.height).data;rect=warp(d,img.width,img.height,corners);res=read(rect,S.n);ans=res.map(q=>q.ans);$('adjust').hidden=true;it.absent=false;paintEdit();$('view').scrollIntoView({block:'center'});};
 $('rot').onclick=()=>{const c=el('canvas');c.width=img.height;c.height=img.width;const g=c.getContext('2d');g.translate(c.width,0);g.rotate(Math.PI/2);g.drawImage(img,0,0);img=c;it.canvas=c;
   const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data,r=detect(d,c.width,c.height);corners=r.corners;rect=warp(d,c.width,c.height,corners);res=read(rect,S.n);ans=res.map(q=>q.ans);drawPhoto();paintEdit();};
 
@@ -1023,8 +1048,9 @@ function saveCurrent(){
 }
 async function saveAll(){
   const ready=batch.filter(x=>!x.saved&&!x.error&&!x.low),names=ready.map(x=>String(x.who).trim());
-  if(names.some(x=>!x)||new Set(names).size!==names.length){say('มีเลขที่ว่างหรือซ้ำกัน แก้ก่อนบันทึก');scrollTo(0,0);return;}
-  const badW=names.filter(x=>!validWho(x));if(badW.length){say(WHO_MSG+' (แก้: '+badW.join(', ')+')');scrollTo(0,0);return;}
+  const wrong=(i,t)=>{showPlace('items',ready[i].id);toast(t);};
+  const dupAt=names.findIndex((x,i)=>!x||names.indexOf(x)<i);if(dupAt>=0){wrong(dupAt,names[dupAt]?'เลขที่ '+names[dupAt]+' ซ้ำกับอีกแผ่น แก้ก่อนบันทึก':'แผ่นนี้ยังไม่มีเลขที่');return;}
+  const badAt=names.findIndex(x=>!validWho(x));if(badAt>=0){wrong(badAt,WHO_MSG);return;}
   const warn=ready.filter(x=>warnN(x)).length,dup=ready.filter(x=>isSaved(x.who)).length;
   if((warn||dup)&&armed!=='all'){armed='all';dock();toast((warn?warn+' แผ่นยังมีคำเตือน ':'')+(dup?'ทับของเดิม '+dup+' เลขที่ ':'')+'· แตะ "ยืนยันบันทึก" อีกครั้ง');return;}
   armed='';busy=saving=true;dock();let n=0;const ex=X;
