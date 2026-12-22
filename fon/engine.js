@@ -1,5 +1,6 @@
+'use strict';
 /* กระดาษคำตอบแบบฝน: ผังกระดาษ (หน่วย มม.) การวาด PDF และตัวอ่านจากรูปถ่าย  ใช้ผังเดียวกันทั้งตอนพิมพ์และตอนอ่าน */
-const TH = ['ก', 'ข', 'ค', 'ง', 'จ'];
+const LETTERS = ['ก', 'ข', 'ค', 'ง', 'จ'];
 const PITCH = 4, TOP = 30.6, COLW = 30.5, LEFT = 6.6;
 
 /* ---------- ผังกระดาษ ---------- */
@@ -63,7 +64,7 @@ function drawSheet(g, cfg, head, ox, oy, k, logo) {
   text(cx, TOP + 1, 'เลขที่', 2.6, 'center');
   L.id.forEach(c => { g.strokeRect(X(c[0].x - 2.2), Y(TOP + PITCH - 1.95), 4.4 * k, 3.7 * k); c.forEach(bub); });
   L.id[0].forEach((b, i) => text(b.x - 2.8, b.y + .85, String(i), 2.4, 'right'));
-  L.heads.forEach(h => h.forEach((b, i) => text(b.x, b.y + 1.05, TH[i], 2.5, 'center')));
+  L.heads.forEach(h => h.forEach((b, i) => text(b.x, b.y + 1.05, LETTERS[i], 2.5, 'center')));
   L.q.forEach((row, i) => { text(row[0].x - 2.6, row[0].y + .9, String(i + 1), 2.5, 'right'); row.forEach(bub); });
 }
 /* หน้า A4 ทั้งหน้า พร้อมเส้นตัด */
@@ -236,51 +237,72 @@ function mapper(F, L) {
 }
 
 /* ---------- อ่านรูป ---------- */
-/* คืน {ok, why} หรือ {ok, ans:[-1|0..4|'*'], flag:[bool], no:'07'|'', noFlag, map} */
-function readSheet(data, w, h, cfg) {
-  const L = layout(cfg), n = normalise(data, w, h), P0 = squares(n, w, h);
-  if (P0.length < 9) return { ok: false, why: 'marks' };
-  const rot = [q => q, q => [h - 1 - q[1], q[0]], q => [w - 1 - q[0], h - 1 - q[1]], q => [q[1], w - 1 - q[0]]];
-  const inv = [q => q, q => [q[1], h - 1 - q[0]], q => [w - 1 - q[0], h - 1 - q[1]], q => [w - 1 - q[1], q[0]]];
+/* ขนาดภาพกระดาษที่ดัดตรงแล้ว: k พิกเซลต่อ มม. */
+function dims(cfg) { const L = layout(cfg), k = L.big ? 8 : 10; const H = Math.round(L.H * k), y0 = Math.round((TOP - 2.6) * k); return { L: L, k: k, W: Math.round(L.W * k), H: H, y0: y0, h: H - y0 }; /* y0,h = ส่วนที่มีวงฝน ไม่รวมหัวกระดาษที่มีชื่อ */ }
+/* จุดดำ 4 มุมของกระดาษ (มม.) เรียง บนซ้าย บนขวา ล่างขวา ล่างซ้าย */
+function cornerMarks(L) { const a = L.marks[0], b = L.marks[L.marks.length - 1]; return [a[0], b[0], b[b.length - 1], a[a.length - 1]].map(m => [m.x, m.y]); }
+const ROT = [[q => q, q => q], [(q, w, h) => [h - 1 - q[1], q[0]], (q, w, h) => [q[1], h - 1 - q[0]]], [(q, w, h) => [w - 1 - q[0], h - 1 - q[1]], (q, w, h) => [w - 1 - q[0], h - 1 - q[1]]], [(q, w, h) => [q[1], w - 1 - q[0]], (q, w, h) => [w - 1 - q[1], q[0]]]];
+/* หากระดาษในรูป: corners คือจุดดำ 4 มุม, corners.curve คือตัวแปลง มม. -> พิกเซล ที่รวมการโค้งของกระดาษ
+   score 1 = เจอครบ, ต่ำกว่า .6 = ให้ครูลากมุมหรือถ่ายใหม่ (why: marks จุดดำไม่ครบ, cut กระดาษขาดขอบ) */
+function detect(d, w, h, cfg) {
+  const L = layout(cfg), P = squares(normalise(d, w, h), w, h), miss = why => ({ corners: [[w * .12, h * .1], [w * .88, h * .1], [w * .88, h * .9], [w * .12, h * .9]], score: 0, why: why });
+  if (P.length < 9) return miss('marks');
   let best = null;
-  for (let r = 0; r < 4; r++) { const F = fit(P0.map(rot[r]), L, Math.min(w, h)); if (F && (!best || F.ok && !best.F.ok || F.ok === best.F.ok && F.hit > best.F.hit)) best = { F: F, r: r }; if (best && best.F.ok && best.F.hit > .95) break; }
-  if (!best || !best.F.ok) return { ok: false, why: 'marks' };
-  const m0 = mapper(best.F, L), map = (x, y) => inv[best.r](m0(x, y));
-  const px = (x, y) => { const q = map(x, y), a = Math.round(q[0]), b = Math.round(q[1]); return a < 0 || b < 0 || a >= w || b >= h ? NaN : 1 - n[b * w + a]; };
+  for (let r = 0; r < 4; r++) {
+    const F = fit(P.map(q => ROT[r][0](q, w, h)), L, Math.min(w, h));
+    if (F && (!best || F.ok && !best.F.ok || F.ok === best.F.ok && F.hit > best.F.hit)) best = { F: F, r: r };
+    if (best && best.F.ok && best.F.hit > .95) break;
+  }
+  if (!best || !best.F.ok) return miss('marks');
+  const m = mapper(best.F, L), curve = (x, y) => ROT[best.r][1](m(x, y), w, h), corners = cornerMarks(L).map(p => curve(p[0], p[1]));
+  corners.curve = curve;
+  const inside = b => { const q = curve(b.x, b.y), e = L.r * best.F.k; return q[0] > e && q[1] > e && q[0] < w - e && q[1] < h - e; };
+  if (!L.id.flat().concat(L.q.flat()).every(inside)) return { corners: corners, score: .3, why: 'cut' };
+  return { corners: corners, score: 1 };
+}
+/* ดัดกระดาษให้ตรง  พิกเซลที่อยู่นอกรูปใส่ alpha 254 ไว้บอกตัวอ่านว่าไม่มีข้อมูล */
+function warp(d, w, h, c, cfg) {
+  const D = dims(cfg), W = D.W, H = D.H, k = D.k, hm = homography(cornerMarks(D.L), c), at = c.curve || ((x, y) => proj(hm, x, y));
+  const out = new Uint8ClampedArray(W * H * 4), S = 16, gw = Math.ceil(W / S) + 1, gh = Math.ceil(H / S) + 1, G = [];
+  for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) G.push(at(i * S / k, j * S / k));
+  for (let y = 0; y < H; y++) { const j = y / S | 0, v = y / S - j; for (let x = 0; x < W; x++) {
+    const i = x / S | 0, u = x / S - i, a = G[j * gw + i], b = G[j * gw + i + 1], e = G[(j + 1) * gw + i], f = G[(j + 1) * gw + i + 1], o = (y * W + x) * 4;
+    const X = (a[0] * (1 - u) + b[0] * u) * (1 - v) + (e[0] * (1 - u) + f[0] * u) * v, Y = (a[1] * (1 - u) + b[1] * u) * (1 - v) + (e[1] * (1 - u) + f[1] * u) * v;
+    if (!(X >= 0 && Y >= 0 && X < w - 1 && Y < h - 1)) { out[o] = out[o + 1] = out[o + 2] = 200; out[o + 3] = 254; continue; }
+    const x0 = X | 0, y0 = Y | 0, fx = X - x0, fy = Y - y0, p = (y0 * w + x0) * 4, q = p + w * 4;
+    for (let t = 0; t < 3; t++) out[o + t] = (d[p + t] * (1 - fx) + d[p + 4 + t] * fx) * (1 - fy) + (d[q + t] * (1 - fx) + d[q + 4 + t] * fx) * fy;
+    out[o + 3] = 255;
+  } }
+  return out;
+}
+/* อ่านจากภาพที่ดัดตรงแล้ว  คืนอาร์เรย์รายข้อ {cells (พิกเซล นับจาก y0), ans, marked, flag, blank} พร้อม .no เลขที่ที่ฝน ('' = อ่านไม่ได้),
+   .noBlank ไม่ได้ฝนเลขที่, .noFlag ควรดูเลขที่, .match สัดส่วนวงที่พิมพ์ตรงตามผัง (ต่ำ = กระดาษคนละแบบ) */
+function read(rc, cfg) {
+  const D = dims(cfg), L = D.L, W = D.W, H = D.H, k = D.k, n = normalise(rc, W, H);
+  const px = (x, y) => { const X = x * k, Y = y * k, a = Math.floor(X), b = Math.floor(Y); if (a < 0 || b < 0 || a >= W - 1 || b >= H - 1) return NaN; const i = b * W + a; if (rc[i * 4 + 3] !== 255) return NaN; const u = X - a, v = Y - b; return 1 - ((n[i] * (1 - u) + n[i + 1] * u) * (1 - v) + (n[i + W] * (1 - u) + n[i + W + 1] * u) * v); };
   const ang = Array.from({ length: 16 }, (_, i) => [Math.cos(i * Math.PI / 8), Math.sin(i * Math.PI / 8)]);
   const dark = b => { let s = 0; for (const r of [.16, .37, .57, .73]) for (const a of ang) s += px(b.x + r * L.r * a[0], b.y + r * L.r * a[1]); return s / 64; };
   const ring = b => { let s = 0; for (const a of ang) { let v = 0; for (const r of [.86, .93, 1, 1.07, 1.14]) v = Math.max(v, px(b.x + r * L.r * a[0], b.y + r * L.r * a[1])); s += v; } return s / 16; };
-  const I = L.id.map(c => c.map(dark)), Q = L.q.map(c => c.map(dark)), flat = I.flat().concat(Q.flat());
-  if (flat.some(isNaN)) return { ok: false, why: 'cut' };
-  const base = flat.slice().sort((a, b) => a - b)[Math.floor(flat.length * .4)];
-  /* วงที่พิมพ์ไว้ต้องอยู่ตรงตำแหน่งในผัง ไม่งั้นเป็นกระดาษคนละแบบ (เช่น 4 กับ 5 ตัวเลือก) */
-  let seen = 0, tot = 0; const rings = L.q.flat();
-  rings.forEach((b, i) => { if (Q[Math.floor(i / cfg.ch)][i % cfg.ch] - base > .1) return; tot++; if (ring(b) - Q[Math.floor(i / cfg.ch)][i % cfg.ch] > .1) seen++; });
-  const match = tot ? seen / tot : 1;
-  if (match < .7) return { ok: false, why: 'form', match: match };
+  const I = L.id.map(c => c.map(dark)), Q = L.q.map(c => c.map(dark)), flat = I.flat().concat(Q.flat()).filter(v => !isNaN(v)).sort((a, b) => a - b), base = flat[Math.floor(flat.length * .4)] || 0;
+  let seen = 0, tot = 0;
+  L.q.forEach((row, i) => row.forEach((b, j) => { if (isNaN(Q[i][j]) || Q[i][j] - base > .1) return; tot++; if (ring(b) - Q[i][j] > .1) seen++; }));
   const pick = row => {
+    if (row.some(isNaN)) return { a: -1, m: [], f: 'ภาพขาด' };
     const v = row.map((d, i) => [d - base, i]).sort((a, b) => b[0] - a[0]), a = v[0], b = v[1] || [0, -1];
-    if (a[0] < .11) return { a: -1, f: false };
-    if (a[0] < .2) return { a: b[0] < a[0] * .5 ? a[1] : -1, f: true };            /* รอยจาง: เดาให้แต่ขอให้ครูดู */
-    if (b[0] > .2 && b[0] > a[0] * .6) return { a: '*', f: true };                  /* ฝนเกินหนึ่งวง */
-    return { a: a[1], f: b[0] > .11 };                                             /* มีรอยลบไม่หมด */
+    if (a[0] < .11) return { a: -1, m: [], f: '', blank: true };
+    if (a[0] < .2) return { a: b[0] < a[0] * .5 ? a[1] : -1, m: [a[1]], f: 'รอยจาง' };        /* เดาให้แต่ขอให้ครูดู */
+    if (b[0] > .2 && b[0] > a[0] * .6) return { a: -1, m: v.filter(x => x[0] > .2).map(x => x[1]), f: 'ฝนหลายวง' };
+    return { a: a[1], m: [a[1]], f: b[0] > .11 ? 'ลบไม่หมด' : '' };
   };
-  const D = I.map(pick), A = Q.map(pick), good = D.every(d => d.a !== -1 && d.a !== '*');
-  return { ok: true, ans: A.map(a => a.a), flag: A.map(a => a.f), no: good ? D.map(d => d.a).join('') : '', noFlag: !good || D.some(d => d.f), map: map, match: match, dark: Q, base: base };
+  const out = Q.map((row, i) => { const p = pick(row); return { cells: L.q[i].map(b => ({ x: (b.x - L.dx / 2) * k, y: (b.y - PITCH / 2) * k - D.y0, w: L.dx * k, h: PITCH * k })), ans: p.a, marked: p.m, flag: p.f, blank: !!p.blank }; });
+  const N = I.map(pick), good = N.every(p => p.a >= 0), no = good ? String(Number(N.map(p => p.a).join(''))) : '';
+  out.no = no === '0' ? '' : no; out.noBlank = N.every(p => p.blank); out.noFlag = !out.noBlank && (!out.no || N.some(p => p.f)); out.match = tot ? seen / tot : 1;
+  return out;
 }
-/* ภาพกระดาษที่ดัดตรงแล้ว ใช้แสดงและแตะแก้ */
-function flatten(data, w, h, cfg, map, k) {
-  const L = layout(cfg), W = Math.round(L.W * k), H = Math.round(L.H * k), out = new Uint8ClampedArray(W * H * 4), S = 16, gw = Math.ceil(W / S) + 1, gh = Math.ceil(H / S) + 1, G = [];
-  for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) G.push(map(i * S / k, j * S / k));
-  for (let y = 0; y < H; y++) { const j = y / S | 0, v = y / S - j; for (let x = 0; x < W; x++) {
-    const i = x / S | 0, u = x / S - i, a = G[j * gw + i], b = G[j * gw + i + 1], c = G[(j + 1) * gw + i], d = G[(j + 1) * gw + i + 1];
-    const X = Math.round((a[0] * (1 - u) + b[0] * u) * (1 - v) + (c[0] * (1 - u) + d[0] * u) * v), Y = Math.round((a[1] * (1 - u) + b[1] * u) * (1 - v) + (c[1] * (1 - u) + d[1] * u) * v), o = (y * W + x) * 4;
-    if (X >= 0 && Y >= 0 && X < w && Y < h) { const p = (Y * w + X) * 4; out[o] = data[p]; out[o + 1] = data[p + 1]; out[o + 2] = data[p + 2]; } else out[o] = out[o + 1] = out[o + 2] = 200;
-    out[o + 3] = 255;
-  } }
-  return { data: out, w: W, h: H };
+/* ตรวจเร็วสำหรับกล้องสด: เห็นกระดาษครบทั้งแผ่นหรือยัง */
+function quick(d, w, h, cfg) {
+  const r = detect(d, w, h, cfg); if (r.score < .6) return null;
+  let a = 0; r.corners.forEach((p, i) => { const q = r.corners[(i + 1) % 4]; a += p[0] * q[1] - q[0] * p[1]; });
+  return { quad: r.corners.slice(), fill: Math.abs(a) / 2 / (w * h) };
 }
-/* คะแนน: คำตอบและเฉลยเป็นสตริง "0213-4*"  (- ว่าง, * ฝนเกินหนึ่ง) */
-const ansStr = a => a.map(v => v === -1 ? '-' : String(v)).join('');
-const scoreOf = (ans, key, pts) => { let s = 0; for (let i = 0; i < key.length; i++) if (/\d/.test(key[i]) && ans[i] === key[i]) s++; return Math.round(s * pts * 100) / 100; };
-if (typeof module !== 'undefined') module.exports = { layout, readSheet, flatten, maxN, scoreOf, ansStr, pdfFromJpeg };
+if (typeof module !== 'undefined') module.exports = { layout, detect, warp, read, quick, dims, maxN };

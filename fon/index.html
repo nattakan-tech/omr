@@ -2,370 +2,1035 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ตรวจแบบฝน</title>
 <meta name="theme-color" content="#2547a8">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="ตรวจแบบฝน">
 <meta name="referrer" content="no-referrer">
+<script>
+/* iPhone/iPad: a Home Screen icon has its own storage, so what was saved in Safari does not reach it. Without a manifest
+   the icon keeps the page's current address, and that address carries the backend id (#s=…, never the PIN).
+   Other systems share storage with the browser and need the manifest to install the app. */
+const APPLE='standalone' in navigator||/iPhone|iPad|iPod/.test(navigator.userAgent);
+if(!APPLE){const l=document.createElement('link');l.rel='manifest';l.href='manifest.json';document.head.append(l);}
+</script>
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
-<meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 @font-face{font-family:Sheet;font-weight:400;src:url(fonts/sarabun-thai-400-normal.woff2) format('woff2');unicode-range:U+0E00-0E7F}
 @font-face{font-family:Sheet;font-weight:400;src:url(fonts/sarabun-latin-400-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+2013,U+2212}
 @font-face{font-family:Sheet;font-weight:700;src:url(fonts/sarabun-thai-700-normal.woff2) format('woff2');unicode-range:U+0E00-0E7F}
 @font-face{font-family:Sheet;font-weight:700;src:url(fonts/sarabun-latin-700-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+2013,U+2212}
-:root{color-scheme:light dark;--bg:light-dark(#eef1f6,#10131a);--card:light-dark(#fff,#1a1f29);--ink:light-dark(#151b2b,#eef1f7);--mute:light-dark(#566078,#a3adc2);--line:light-dark(#d5dbe7,#313a4b);--acc:light-dark(#2547a8,#8fb0ff);--fill:light-dark(#2547a8,#2f56c4);--tint:light-dark(#e4eafa,#222d4a);--ok:light-dark(#157347,#5fd39a);--okbg:light-dark(#dcf2e6,#17392a);--bad:light-dark(#b3261e,#ff9a91);--badbg:light-dark(#fbe1df,#46211f);--warn:light-dark(#875200,#f2bd62);--warnbg:light-dark(#ffefcf,#42330f)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+:root{--bg:#eef1f6;--card:#fff;--ink:#151b2b;--mute:#566078;--line:#d9dfea;--acc:#2547a8;--acc2:#e4eafa;--bad:#a3301f;--warn:#8f5600;--accbg:#2547a8;--okbg:#d9f0e2;--ok:#16794a;--badbg:#fbdcd8;--warnbg:#fff0cf;--sh:0 1px 2px rgba(0,0,0,.06),0 4px 14px rgba(0,0,0,.06)}
+@media(prefers-color-scheme:dark){:root{--bg:#10131a;--card:#1a1f29;--ink:#eef1f7;--mute:#a3adc2;--line:#313a4b;--acc:#8fb0ff;--acc2:#222d4a;--accbg:#2f56c4;--bad:#ff7b6b;--warn:#f0ad4e;--okbg:#1d3a2b;--ok:#2fa56c;--badbg:#472320;--warnbg:#4a3a14;--sh:none}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 system-ui,"Noto Sans Thai",sans-serif;padding-bottom:120px}
+main{max-width:560px;margin:auto;padding:0 14px}
+button{font:inherit;color:inherit;border:1.5px solid var(--line);background:var(--card);border-radius:14px;padding:12px 14px;min-height:50px;cursor:pointer}
+button:active{transform:scale(.98)}button:disabled{opacity:.45}
+.pri{background:var(--accbg);border-color:var(--accbg);color:#fff;font-weight:600}
+.ghost{background:transparent;border-color:transparent;color:var(--acc);font-weight:600;min-height:44px;padding:8px 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin:12px 0;box-shadow:var(--sh)}
+.mute{color:var(--mute);font-size:14px}
+select,input[type=text],input[type=number],input[type=url],input[type=password],textarea{font:inherit;width:100%;min-height:50px;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
+input.num{font-size:26px;font-weight:700;text-align:center;max-width:120px}
+label.f{display:block;font-weight:600;margin:12px 0 6px}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}.row>.fix{flex:none}
+.bar{position:sticky;top:0;z-index:20;background:var(--bg);padding:10px 0 8px;display:flex;align-items:center;gap:6px}
+.bar h1{font-size:24px;margin:0;flex:1;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar h1 small{display:block;font-size:14px;font-weight:500;color:var(--mute)}
+.back{min-height:44px;min-width:44px;padding:4px 10px;border-radius:12px;font-size:22px;line-height:1}
+.exam{display:flex;gap:12px;align-items:center;cursor:pointer;padding:14px}
+.exam .ic{flex:none;width:52px;height:52px;border-radius:14px;background:var(--acc2);color:var(--acc);display:grid;place-items:center;font-weight:800;font-size:15px;text-align:center;line-height:1.1}
+.exam b{display:block;font-size:19px}.exam .chev{flex:none;color:var(--mute);font-size:24px}
+.pill{display:inline-block;border-radius:20px;padding:2px 10px;font-size:13px;font-weight:600;background:var(--acc2);color:var(--acc);margin-right:4px}
+.fab{position:fixed;right:18px;bottom:calc(22px + env(safe-area-inset-bottom));z-index:25;border-radius:30px;min-height:58px;padding:0 22px;font-size:18px;box-shadow:0 6px 20px rgba(37,71,168,.35)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center}
+.stats div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 4px}.stats b{display:block;font-size:22px}
+.acts{display:grid;grid-template-columns:2fr 1fr;gap:10px;margin:12px 0}
+.acts .pri{min-height:84px;font-size:21px;border-radius:18px}.acts .sub{display:grid;gap:10px}.acts .sub button{min-height:37px;padding:6px;font-size:15px}
+.seg{display:flex;gap:6px;background:var(--line);padding:4px;border-radius:14px}.seg button{flex:1;min-height:40px;padding:6px;border:none;background:transparent;border-radius:10px;font-size:16px}.seg button.on{background:var(--card);font-weight:700;box-shadow:var(--sh)}
+.res{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.res .no{flex:none;width:44px;text-align:center;font-weight:800;font-size:19px}.res .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sc{flex:none;min-width:64px;text-align:center;border-radius:12px;padding:4px 8px;font-weight:800;background:var(--okbg)}.sc.ab{background:var(--warnbg);color:var(--warn)}.sc.lo{background:var(--badbg);color:var(--bad)}
+.score{font-size:54px;font-weight:800;text-align:center;line-height:1.1}
+.absent{background:var(--warnbg);border:2px solid var(--warn);color:var(--warn);font-weight:700;text-align:center;padding:14px;border-radius:14px;font-size:22px}
+.q{display:grid;grid-template-columns:34px repeat(var(--ch,5),1fr);gap:5px;margin:5px 0;align-items:center}
+.q b{text-align:center}.q button{min-height:44px;padding:4px 0}
+.q button.on{background:var(--accbg);border-color:var(--accbg);color:#fff}.q button.wrong{background:var(--bad);border-color:var(--bad);color:#fff}.q button.key{border:2.5px solid var(--acc)}
+canvas{display:block;width:100%;border-radius:10px}
+.clash{font-weight:400;font-size:16px;border-color:var(--warn)}
+.lit{animation:lit 1.6s ease-out}@keyframes lit{0%,45%{background:var(--okbg)}}
+#loupe{position:fixed;z-index:55;width:150px;height:150px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1.5px #0008,0 6px 20px #0006;pointer-events:none}
+#photo{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.tag{display:inline-block;border-radius:8px;padding:2px 8px;font-size:13px;font-weight:600}.t-ok{background:var(--okbg)}.t-warn{background:var(--warnbg);color:var(--warn)}.t-bad{background:var(--badbg);color:var(--bad)}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--card);border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
+.dock>div{max-width:560px;margin:auto;display:flex;gap:8px}.dock button{flex:1}.dock .pri{flex:2.2;min-height:56px;font-size:19px}
+#toast{position:fixed;left:12px;right:12px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:60;max-width:536px;margin:auto;background:var(--ink);color:var(--bg);border-radius:14px;padding:12px 14px;display:flex;gap:10px;align-items:center}
+#toast span{flex:1}#toast button{min-height:38px;padding:4px 14px;background:transparent;color:inherit;border-color:currentColor}
+#qbar{font-weight:600;font-size:14px;margin:0 2px 6px}
+#msg{white-space:pre-line}
+/* camera */
+#v-cam{position:fixed;inset:0;z-index:40;background:#000;color:#fff}
+#v-cam video,#v-cam canvas.ov{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:0}
+#camtop{position:absolute;left:0;right:0;top:0;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;display:flex;gap:8px;align-items:center;background:linear-gradient(#000a,#0000)}
+#camtop b{flex:1;font-size:18px}#camtop button{background:#0006;color:#fff;border-color:#fff6;min-height:44px}
+#camhint{position:absolute;left:14px;right:14px;top:calc(70px + env(safe-area-inset-top));text-align:center;font-weight:700;font-size:18px;text-shadow:0 1px 4px #000}
+#cambot{position:absolute;left:0;right:0;bottom:0;padding:16px 14px calc(20px + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:space-between;background:linear-gradient(#0000,#000a)}
+#shutter{width:78px;height:78px;border-radius:50%;border:5px solid #fff;background:#fff3;padding:0;min-height:0}
+#shutter.lock{background:#2fa56c}
+#cambot .side{width:110px;color:#fff;font-size:14px;text-align:center}
+#cambot .side button{background:#0006;color:#fff;border-color:#fff6;min-height:44px;font-size:14px;padding:6px 10px}
+#v-cam:not([hidden])~#toast{bottom:auto;top:calc(110px + env(safe-area-inset-top))}
+/* list rows (exam list, reports) */
+.list{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--sh);overflow:hidden;margin:10px 0}
+.li{display:flex;gap:12px;align-items:center;padding:14px;border-bottom:1px solid var(--line);cursor:pointer}.li:last-child{border-bottom:none}
+.li .body{flex:1;min-width:0}.li .t{font-size:19px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.date{flex:none;width:56px;border-radius:12px;background:var(--acc2);color:var(--acc);text-align:center;font-weight:700;line-height:1.15;padding:7px 0;font-size:14px}.date b{display:block;font-size:20px}
+.meta{display:flex;gap:10px;align-items:center;color:var(--mute);font-size:15px;margin-top:4px;flex-wrap:wrap}
+.meta span{display:inline-flex;gap:4px;align-items:center}.meta .sep{width:1px;height:16px;background:var(--line)}
+svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.iconbtn{min-height:44px;min-width:44px;padding:0;border-radius:50%;display:grid;place-items:center;border:none;background:transparent;color:var(--acc)}
+.iconbtn.fill{background:var(--accbg);color:#fff;width:40px;height:40px;min-height:40px;min-width:40px}
+.iconbtn svg.i{width:24px;height:24px}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:28;background:var(--card);border-top:1px solid var(--line);padding:6px 0 calc(6px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:40px}
+.tabs button{border:none;background:transparent;min-height:50px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;color:var(--mute);padding:4px 18px}
+.tabs button.on{color:var(--acc);font-weight:700}.tabs svg.i{width:24px;height:24px}
+.hero{display:flex;gap:12px}.hero .t{font-size:21px;font-weight:800;line-height:1.25}
+.prog{height:8px;border-radius:6px;background:var(--line);overflow:hidden;margin:6px 0 2px}.prog i{display:block;height:100%;background:var(--acc)}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center}
+.tile{border:none;background:transparent;display:flex;flex-direction:column;align-items:center;gap:8px;padding:8px 2px;min-height:96px;font-size:15px;color:var(--ink)}
+.tile .ib{width:54px;height:54px;border-radius:50%;background:var(--card);box-shadow:var(--sh);border:1px solid var(--line);display:grid;place-items:center;color:var(--acc)}
+.tile .ib svg.i{width:24px;height:24px}
+h2.sec{font-size:19px;margin:20px 4px 6px}
+.av{flex:none;width:48px;height:48px;border-radius:50%;background:var(--acc2);color:var(--acc);display:grid;place-items:center;font-weight:800;font-size:16px}
+.rank{flex:none;display:inline-flex;gap:4px;align-items:center;border-radius:10px;background:var(--acc2);color:var(--acc);padding:4px 10px;font-weight:700;font-size:15px}
+.rk{display:flex;gap:14px;align-items:center;margin-top:8px;font-size:16px;font-weight:600}.rk span{display:inline-flex;gap:4px;align-items:center}
+.rk .ok{color:var(--ok)}.rk .no{color:var(--bad)}.rk .bl{color:var(--mute)}
+.li.col{flex-direction:column;align-items:stretch;gap:0}.li.col .top{display:flex;gap:12px;align-items:center}
+table.st{width:100%;border-collapse:collapse;font-size:17px}
+table.st th{background:var(--acc2);color:var(--ink);text-align:left;padding:10px}table.st td{padding:10px;border-top:1px solid var(--line)}
+table.st tr.tot td{font-weight:800}
+.pager{display:flex;align-items:center;justify-content:space-between;color:var(--mute);margin:8px 0}
+.pager button{border:none;background:transparent;font-size:26px;color:var(--acc);min-width:48px}
+@media(prefers-color-scheme:dark){.q button.wrong{color:#1d0906}}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.chips label{display:flex;align-items:center;min-height:44px;padding:4px 14px;border-radius:22px;border:1.5px solid var(--line);cursor:pointer}
+.chips input{position:absolute;opacity:0;pointer-events:none}.chips label:has(:checked){background:var(--acc2);border-color:var(--acc);color:var(--acc);font-weight:700}.chips label:has(:focus-visible){outline:3px solid var(--acc)}
+.set{display:flex;align-items:center;gap:10px;margin-top:10px}.set>span{flex:1;white-space:nowrap}.set .seg{flex:none}.set .seg button{min-width:42px}
+#pview{border:1px solid var(--line);border-radius:6px}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Sheet,"Noto Sans Thai",system-ui,sans-serif;overflow-x:clip}
-main{max-width:600px;margin:auto;padding:0 14px 120px}
-button,.btn{font:inherit;font-weight:700;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:10px 14px;min-height:48px;cursor:pointer;text-align:center;text-decoration:none;display:block;width:100%}
-button:disabled{opacity:.45;cursor:default}
-button:focus-visible,a:focus-visible,input:focus-visible,label:focus-within{outline:3px solid var(--acc);outline-offset:2px}
-.pri{background:var(--fill);border-color:var(--fill);color:#fff}
-.txt{background:none;border:none;color:var(--acc);width:auto;padding:8px}
-.danger{color:var(--bad)}
-.bar{display:flex;align-items:center;gap:4px;padding:12px 0 10px;position:sticky;top:0;background:var(--bg);z-index:5}
-.bar h1{flex:1;font-size:24px;line-height:1.25;margin:0;overflow-wrap:anywhere}
-.bar h1 small{display:block;font-size:15px;font-weight:400;color:var(--mute)}
-.back{width:44px;flex:none;border:none;background:none;font-size:28px;line-height:1;padding:0;color:var(--acc)}
-.card{background:var(--card);border-radius:16px;padding:14px;margin:0 0 14px}
-h2{font-size:17px;margin:20px 2px 8px}
-.mute{color:var(--mute);font-size:15px}
-.r{display:flex;gap:10px;align-items:center}.r>*{flex:1}.r>.fix{flex:none;width:auto}
-.set{display:flex;align-items:center;gap:10px;justify-content:space-between;min-height:56px;border-top:1px solid var(--line);padding:6px 0}
-.set:first-child{border-top:none}.set>span:first-child{flex:1}
-.step{display:flex;align-items:center;gap:4px;flex:none}.step b{width:48px;text-align:center;font-size:20px;font-variant-numeric:tabular-nums}.step button{width:46px;min-height:44px;padding:0;font-size:22px}
-.seg{display:flex;gap:4px;background:var(--bg);border-radius:12px;padding:4px;flex:none}.seg button{border:none;background:none;min-height:44px;min-width:48px;width:auto;padding:4px 12px}.seg button.on{background:var(--fill);color:#fff}
-input[type=text],input[type=password],input[type=number]{font:inherit;font-size:17px;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:12px;min-height:48px;padding:8px 12px;width:100%}
-.chips{display:flex;flex-wrap:wrap;gap:8px}.chips label{display:flex;align-items:center;min-height:44px;padding:4px 14px;border-radius:22px;border:1.5px solid var(--line);cursor:pointer}
-.chips input{position:absolute;opacity:0;pointer-events:none}.chips label:has(:checked){background:var(--tint);border-color:var(--acc);color:var(--acc);font-weight:700}
-canvas{display:block;width:100%;height:auto;border-radius:8px;background:#fff}
-.li{display:flex;gap:12px;align-items:center;width:100%;text-align:left;font-weight:400;border:none;border-top:1px solid var(--line);border-radius:0;background:none;padding:12px 2px}
-.li:first-child{border-top:none}.li .b{flex:1}.li b{font-size:18px;overflow-wrap:anywhere}.li small{display:block;color:var(--mute);font-size:15px}
-.no{flex:none;width:44px;font-weight:700;font-size:20px;font-variant-numeric:tabular-nums}
-.sc{flex:none;font-weight:700;font-size:20px;font-variant-numeric:tabular-nums}
-.tag{display:inline-block;border-radius:8px;padding:1px 9px;font-size:14px;font-weight:700;background:var(--warnbg);color:var(--warn);margin:2px 4px 0 0}.tag.bad{background:var(--badbg);color:var(--bad)}.tag.ok{background:var(--okbg);color:var(--ok)}
-.note{background:var(--warnbg);color:var(--warn);border-radius:12px;padding:10px 14px;margin:0 0 14px;font-size:16px}
-.big{font-size:44px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
-.q{display:flex;gap:6px;align-items:center;margin:6px 0}.q>b{width:34px;flex:none;text-align:right;padding-right:4px;font-variant-numeric:tabular-nums}.q button{flex:1;padding:4px;min-height:44px}.q button.on{background:var(--fill);border-color:var(--fill);color:#fff}
-.dock{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom));z-index:6}.dock>div{max-width:572px;margin:auto;display:flex;gap:10px}
-#toast{position:fixed;left:14px;right:14px;top:70px;max-width:560px;margin:auto;background:var(--ink);color:var(--bg);border-radius:12px;padding:12px 16px;z-index:9}
-#pick{position:sticky;bottom:84px;box-shadow:0 4px 22px #0004;border:1.5px solid var(--line);z-index:4}
-.file{position:relative}.file input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
-<main id="app"></main>
-<div id="toast" role="status" hidden></div>
+<main>
+<div id="qbar" hidden></div>
+<div id="msg" class="card" hidden></div>
+
+<!-- ===== หน้าแรก: ชุดข้อสอบ ===== -->
+<section id="v-home">
+<div class="bar"><h1>ชุดข้อสอบ</h1><button class="iconbtn fill" id="newexam" aria-label="สร้างชุดข้อสอบ"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>
+<div class="list" id="exams"></div>
+<div id="empty" class="card" hidden style="text-align:center;padding:28px 16px"><div style="font-size:40px">📝</div><b>ยังไม่มีชุดข้อสอบ</b><p class="mute">แตะ ＋ มุมขวาบน สร้างกระดาษคำตอบ ใส่เฉลย แล้วเริ่มสแกนได้เลย</p></div>
+</section>
+<section id="v-settings" hidden>
+<div class="bar"><h1>ตั้งค่า</h1></div>
+<div class="card">
+<label class="row" style="cursor:pointer"><span>บันทึกรูปกระดาษลงชีตด้วย</span><input type="checkbox" id="saveimg" class="fix" style="width:26px;height:26px;accent-color:var(--acc)"></label>
+<p class="mute" id="imginfo" style="margin:2px 0 0"></p></div>
+<div class="card">
+<a id="open" target="_blank" rel="noopener" style="display:block;text-decoration:none;margin-bottom:8px"><button style="width:100%">เปิด Google Sheet</button></a>
+<button id="logout" style="width:100%">ออกจากระบบในเครื่องนี้</button></div>
+<div class="card"><b>ชวนครูคนอื่นมาใช้</b><p class="mute" style="margin:2px 0 8px">ส่งลิงก์นี้ให้เพื่อน เพื่อนกรอกแค่ PIN ก็ใช้ได้ (ลิงก์ไม่มี PIN อยู่ข้างใน บอก PIN แยกต่างหาก) คนที่ใช้ PIN เดียวกันเห็นและแก้ชุดข้อสอบได้ทุกชุด<br>บน iPhone ให้เพื่อนเปิดลิงก์ใน Safari แล้วกด แชร์ &gt; เพิ่มไปยังหน้าจอโฮม</p>
+<input type="text" id="invite" readonly aria-label="ลิงก์ชวน" style="font-size:14px"><button id="copyinv" class="pri" style="width:100%;margin-top:8px">คัดลอกลิงก์ชวน</button></div>
+<p class="mute" style="text-align:center">ตรวจแบบฝน · ข้อมูลทั้งหมดอยู่ใน Google Sheet ของคุณ</p>
+</section>
+
+<!-- ===== สร้างกระดาษคำตอบ ===== -->
+<section id="v-paper" hidden>
+<div class="bar"><button class="iconbtn" data-back aria-label="กลับ"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><h1 id="ptitle">สร้างกระดาษคำตอบ</h1></div>
+<div class="card" id="plock" hidden>ชุดนี้มีผลตรวจแล้ว จึงเปลี่ยนจำนวนข้อและแบบกระดาษไม่ได้ ถ้าต้องการแบบอื่นให้สร้างชุดใหม่</div>
+<div class="card">
+<div class="row"><div><label class="f" for="proom" style="margin-top:0">ห้อง</label><input type="text" id="proom" placeholder="เช่น 5/1" autocomplete="off" maxlength="30"></div>
+<div style="flex:1.4"><label class="f" for="psub" style="margin-top:0">วิชา</label><input type="text" id="psub" placeholder="เช่น คณิต กลางภาค" autocomplete="off" maxlength="40"></div></div>
+<div class="row" style="margin-top:12px"><span>จำนวนข้อ <span class="mute">(สูงสุด 50)</span></span><input type="number" id="pn" aria-label="จำนวนข้อ" min="1" max="50" inputmode="numeric" class="num fix"></div>
+<div class="set"><span>ตัวเลือก</span><div class="seg" id="pch" role="group" aria-label="ตัวเลือก"></div></div>
+<div class="set"><span>หลักของเลขที่</span><div class="seg" id="pdigits" role="group" aria-label="หลักของเลขที่"></div></div>
+<div class="set"><span>แผ่นต่อ A4</span><div class="seg" id="pup" role="group" aria-label="แผ่นต่อ A4"></div></div>
+<p class="mute" id="pinfo" style="margin:8px 0 0"></p>
+</div>
+<div class="card"><label class="f" for="phead" style="margin-top:0">หัวกระดาษ</label><input type="text" id="phead" placeholder="เช่น กระดาษคำตอบ" autocomplete="off" maxlength="40"><div class="chips" id="pchips"></div></div>
+<div class="card"><b>ตัวอย่าง</b><canvas id="pview" role="img" aria-label="ตัวอย่างกระดาษคำตอบ" style="margin:8px 0"></canvas>
+<button id="pprint" style="width:100%">พิมพ์กระดาษ (PDF)</button><div id="pdfout"></div></div>
+</section>
+
+<!-- ===== สร้าง/แก้ชุดข้อสอบ ===== -->
+<section id="v-form" hidden>
+<div class="bar"><button class="iconbtn" data-back aria-label="กลับ"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><h1 id="ftitle">สร้างชุดข้อสอบ</h1></div>
+<div class="card">
+<div class="row"><div><label class="f" for="froom">ห้อง</label><input type="text" id="froom" placeholder="เช่น 5/1" autocomplete="off"></div>
+<div style="flex:1.4"><label class="f" for="fsub">วิชา</label><input type="text" id="fsub" placeholder="เช่น คณิต กลางภาค" autocomplete="off"></div></div>
+<div class="row" style="margin-top:12px"><span id="finfo"></span><button id="fpaper" class="fix">แบบกระดาษ</button></div>
+<div class="row" style="margin-top:8px"><span>จำนวนนักเรียน <span class="mute">(ไม่ใส่ก็ได้)</span></span><input type="number" id="fst" aria-label="จำนวนนักเรียน" min="0" max="100" inputmode="numeric" class="num fix" placeholder="–"></div>
+</div>
+<div class="card"><b>เฉลย</b>
+<p class="mute" style="margin:2px 0 8px">วิธีที่เร็วสุด: ฝนเฉลยลงกระดาษคำตอบ 1 แผ่นแล้วถ่าย (ยังไม่ใส่ตอนนี้ก็ได้ บันทึกแล้วกลับมาใส่ทีหลัง)</p>
+<div class="row"><button class="pri" id="keycam" style="min-height:56px">📷 ถ่ายกระดาษเฉลย</button><button id="keygal" class="fix" style="min-height:56px">คลังรูป</button></div>
+<input type="file" accept="image/*" capture="environment" id="fk" hidden><input type="file" accept="image/*" id="fkg" hidden>
+<div id="keyread" hidden style="margin-top:10px"><canvas id="kview" style="cursor:pointer"></canvas><p class="mute" style="margin:4px 0 0">แตะช่องในรูปเพื่อแก้เฉลยข้อนั้น</p><div id="kflag"></div><p class="mute" id="kmsg"></p><button class="pri" id="kuse" style="width:100%">ใช้เป็นเฉลย</button></div>
+<label class="f" for="paste">หรือพิมพ์ติดกัน</label><div class="row"><input type="text" id="paste" aria-label="เฉลยแบบพิมพ์ติดกัน" placeholder="กขคงจ… หรือ ABCDE หรือ 12345" autocomplete="off"><button id="applypaste" class="fix">ใช้</button></div>
+<div id="keys" style="margin-top:10px"></div>
+</div>
+<button id="delexam" style="width:100%;color:var(--bad);border-color:var(--bad)" hidden>ลบชุดข้อสอบนี้</button>
+<p class="mute" id="delinfo" hidden>ลบแล้วแท็บคะแนนในชีตยังอยู่ (เปลี่ยนชื่อเป็น "…(ลบแล้ว)")</p>
+</section>
+
+<!-- ===== หน้าชุดข้อสอบ ===== -->
+<section id="v-exam" hidden>
+<div class="bar"><button class="iconbtn" data-back aria-label="กลับ"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><h1 style="font-size:19px;text-align:center">รายละเอียดชุดข้อสอบ</h1><span style="width:44px"></span></div>
+<div class="card">
+<div class="hero"><div class="date" id="edate"></div><div style="flex:1;min-width:0"><div class="t" id="etitle"></div>
+<div class="meta"><span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.1 9a3 3 0 1 1 4.2 2.7c-.8.4-1.3 1.1-1.3 2v.3"/><path d="M12 17.5h.01"/></svg><b id="e-n"></b> ข้อ</span><span class="sep"></span><span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.4 3.2-5.5 6.5-5.5s5.9 2.1 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.8c1.7.8 2.8 2.6 3 5.2"/></svg><span id="e-room"></span></span></div></div></div>
+<div class="row" style="margin-top:14px;align-items:flex-end"><div><span class="mute">ตรวจแล้ว</span><div class="prog"><i id="eprog" style="width:0"></i></div><span class="mute" id="eprogt"></span></div>
+<button class="pri fix" id="opencam" style="min-height:52px;padding:0 18px;display:inline-flex;gap:6px;align-items:center"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M7 12h10"/></svg> เริ่มสแกน</button></div>
+</div>
+<h2 class="sec">จัดการชุดข้อสอบ</h2>
+<div class="grid3">
+<button class="tile" id="t-key"><span class="ib"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="7.5" cy="15.5" r="4"/><path d="M10.5 12.5 20 3M16.5 6.5l3 3M14 9l2 2"/></svg></span>เฉลย</button>
+<button class="tile" id="pickmany"><span class="ib"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="14" height="14" rx="2"/><path d="M7 2h12a2 2 0 0 1 2 2v12"/><path d="m3 15 4-4 4 4 2-2 4 4"/></svg></span>เลือกหลายรูป</button>
+<button class="tile" id="snap"><span class="ib"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span>ถ่ายทีละแผ่น</button>
+<button class="tile" id="editexam"><span class="ib"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></span>ตั้งค่าชุด</button>
+<button class="tile" id="t-paper"><span class="ib"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3h10v6M7 17H4v-8h16v8h-3"/><path d="M7 14h10v7H7z"/></svg></span>พิมพ์กระดาษ</button>
+</div>
+<h2 class="sec">ผลการสอบ</h2>
+<div class="grid3">
+<button class="tile" id="t-list"><span class="ib"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span>ผลรายคน</button>
+<button class="tile" id="t-sheet"><span class="ib"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16M10 3v18"/></svg></span>เปิดใน Sheet</button>
+<button class="tile" id="t-absent"><span class="ib"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.4 3.2-5.5 6.5-5.5 1.7 0 3.2.6 4.3 1.6"/><path d="m16 15 5 5M21 15l-5 5"/></svg></span>ขาด / ยังไม่ตรวจ</button>
+</div>
+<div class="card" id="absentbox2" hidden><b>ขาดสอบ</b><p class="mute" id="abs1" style="margin:2px 0 8px"></p><b>ยังไม่ได้ตรวจ</b><p class="mute" id="abs2" style="margin:2px 0 0"></p></div>
+<input type="file" accept="image/*" capture="environment" id="f1" hidden><input type="file" accept="image/*" multiple id="f2" hidden>
+</section>
+
+<section id="v-list" hidden>
+<div class="bar"><button class="iconbtn" data-back aria-label="กลับ"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><h1 style="font-size:19px">ผลรายคน<small id="ltitle"></small></h1></div>
+<div class="row"><div class="card" style="margin:6px 0;display:flex;gap:10px;align-items:center;padding:10px"><span class="av" style="width:40px;height:40px;border-radius:10px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5H6l6 7-6 7h12"/></svg></span><div><span class="mute">คะแนนเต็ม</span><b style="display:block" id="l-max"></b></div></div>
+<div class="card" style="margin:6px 0;display:flex;gap:10px;align-items:center;padding:10px"><span class="av" style="width:40px;height:40px;border-radius:10px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M7 12h10"/></svg></span><div><span class="mute">ตรวจแล้ว</span><b style="display:block" id="l-n"></b></div></div></div>
+<div class="row" style="margin-top:4px"><span class="mute" id="l-avg"></span><select id="sort" aria-label="เรียงลำดับ" class="fix" style="width:auto;min-height:40px;padding:4px 8px;font-size:15px"><option value="rank">เรียงตามอันดับ</option><option value="no">เรียงเลขที่</option><option value="lo">คะแนนน้อย→มาก</option></select></div>
+<div class="list" id="results"></div>
+</section>
+
+<!-- ===== รายการจากหลายรูป ===== -->
+<section id="v-batch" hidden>
+<div class="bar"><button class="iconbtn" data-back aria-label="กลับ"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><h1>ตรวจหลายรูป<small id="btitle"></small></h1></div>
+<div class="card row"><span>เลขที่เริ่มต้น <span class="mute">(ใช้กับแผ่นที่ไม่ได้ฝนเลขที่)</span></span><input type="number" id="start" class="num fix" inputmode="numeric" aria-label="เลขที่เริ่มต้น"></div>
+<p class="mute">อ่านเลขที่จากกระดาษ แผ่นที่ไม่ได้ฝนเลขที่จะใส่ต่อจากแผ่นก่อนหน้า กระดาษเปล่า = ขาดสอบ แตะช่องในรูปเพื่อแก้คำตอบ</p>
+<div id="items"></div>
+</section>
+
+<!-- ===== ตรวจทีละแผ่น / แก้ ===== -->
+<section id="v-edit" hidden>
+<div class="bar"><button class="iconbtn" data-back aria-label="กลับ"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><h1>ตรวจ<small id="edtitle"></small></h1></div>
+<div class="card"><img id="head" alt="" style="width:100%;border-radius:8px" hidden>
+<div class="row" style="margin-top:8px"><span class="fix">เลขที่</span><input type="text" id="who" class="num" inputmode="numeric" aria-label="เลขที่"></div>
+<p id="whomsg" class="mute" style="margin:6px 0 0;color:var(--warn);font-weight:600" hidden></p>
+<input type="text" id="nm" aria-label="ชื่อ" placeholder="ชื่อ (ไม่ใส่ก็ได้)" autocomplete="off" style="margin-top:8px"></div>
+<div id="absentbox" class="absent" hidden>ขาดสอบ (ไม่พบรอยฝนเลย)<div class="mute" style="font-weight:400;margin-top:4px">ถ้ามีรอยฝนจริง แตะ "ไม่ใช่ขาดสอบ" ด้านล่าง</div></div>
+<div id="scorebox"><div class="card"><div class="score" id="score"></div><div class="mute" id="sum" style="text-align:center"></div></div>
+<div class="card"><canvas id="view" style="cursor:pointer"></canvas><p class="mute"><b>แตะช่องในรูปเพื่อเปลี่ยนคำตอบ</b> (แตะซ้ำ = ไม่ตอบ)<br>เขียว = ถูก · แดง = ผิด · กรอบเขียว = เฉลย · เส้นประ = ไม่ได้ตอบ · ส้ม = ควรดู<br><span style="color:#1565c0">เส้นฟ้า = ช่องที่แอปอ่าน ถ้าไม่ตรงกับวงในกระดาษ กด ปรับมุม</span></p></div>
+<div class="card" id="flagbox" hidden><b>ข้อที่ควรตรวจดู</b><div id="flagq"></div></div>
+<div class="card" id="adjust" hidden><p id="adjmsg" style="margin-top:0;font-weight:600;color:var(--warn)" hidden></p><p class="mute" style="margin-top:0">ลากวงแดงให้ทับกลางจุดดำที่ 4 มุมของกระดาษ วางนิ้วห่างจากจุดได้ จุดจะขยับตามนิ้ว</p><canvas id="photo"></canvas>
+<div class="row" style="margin-top:8px"><button id="rot">หมุนรูป 90°</button><button class="pri" id="again">อ่านใหม่</button></div></div>
+<button id="fix" style="width:100%">ช่องไม่ตรง? ลากมุมปรับ</button></div>
+<button id="toggleAbsent" style="width:100%;margin-top:10px"></button>
+</section>
+
+<!-- ===== ผลของนักเรียนที่บันทึกแล้ว ===== -->
+<section id="v-detail" hidden>
+<div class="bar"><button class="iconbtn" data-back aria-label="กลับ"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><h1 id="dtitle" style="font-size:20px"></h1><button class="iconbtn" id="ddel" aria-label="ลบผลของคนนี้" style="color:var(--bad)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div>
+<div class="card" style="padding:0;overflow:hidden"><table class="st"><thead><tr><th>รายการ</th><th>จำนวน</th><th>%</th></tr></thead><tbody id="dtable"></tbody></table></div>
+<input type="text" id="dname" aria-label="ชื่อ" placeholder="ชื่อ (ไม่ใส่ก็ได้)" autocomplete="off">
+<p class="mute" id="ddelmsg" hidden style="color:var(--bad)">แตะถังขยะอีกครั้งเพื่อยืนยันลบ</p>
+<div class="card" id="dimgbox" hidden><img id="dimg" alt="รูปกระดาษคำตอบ" style="width:100%;border-radius:10px" referrerpolicy="no-referrer"><p class="mute" id="dimgnote" style="margin:6px 0 0">รูปตอนบันทึก (สีตามเฉลยตอนนั้น)</p></div>
+<div class="card" id="dansbox"><b>คำตอบรายข้อ</b><p class="mute" style="margin:2px 0 6px">แตะเพื่อแก้ แล้วกดบันทึกด้านล่าง</p><div id="dans"></div></div>
+<p class="mute" id="dnoans" hidden>ผลนี้ไม่มีคำตอบรายข้อเก็บไว้ (บันทึกจากแอปรุ่นก่อน) แก้ได้แค่ชื่อหรือลบ</p>
+<div class="pager"><button id="dprev" aria-label="คนก่อนหน้า">‹</button><span id="dpage"></span><button id="dnext" aria-label="คนถัดไป">›</button></div>
+</section>
+</main>
+
+<!-- ===== กล้องสด ===== -->
+<section id="v-cam" hidden>
+<video id="video" playsinline muted autoplay></video><canvas class="ov" id="camov"></canvas>
+<div id="camtop"><button id="camclose">✕ ปิด</button><b id="camtitle"></b></div>
+<div id="camhint">เล็งกล้องให้เห็นกระดาษคำตอบทั้งแผ่น</div>
+<div id="cambot"><div class="side"><div id="camno" style="font-size:22px;font-weight:800">0 แผ่น</div><div>ตรวจแล้ว</div></div>
+<button id="shutter" aria-label="ถ่าย"></button>
+<div class="side"><button id="camauto">อัตโนมัติ: เปิด</button></div></div>
+</section>
+
+<div id="login" hidden style="position:fixed;inset:0;z-index:70;background:var(--bg);overflow:auto">
+<main style="padding-top:24px">
+<div style="text-align:center"><img src="icon-192.png" alt="" style="width:76px;height:76px;border-radius:18px"><h2 style="margin:8px 0 2px">ตรวจแบบฝน</h2><p class="mute" style="margin:0" id="lsub">เชื่อมกับ Google Sheet ของคุณ (ทำครั้งเดียว)</p></div>
+<div class="card"><div id="lurlbox"><b>ลิงก์ชวน</b><p class="mute" style="margin:2px 0 6px">ไม่มีลิงก์? ขอจากครูที่ใช้แอปอยู่ (ในแอป: ตั้งค่า &gt; คัดลอกลิงก์ชวน)<br>เจ้าของชีตใช้ Web app URL จาก Apps Script ก็ได้</p>
+<input type="url" id="lurl" aria-label="ลิงก์ชวน หรือ Web app URL" placeholder="วางลิงก์ที่นี่" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+<b style="display:block;margin-top:12px">รหัสครู (PIN)</b><p class="mute" style="margin:2px 0 6px" id="lpinhint">ตั้งจากชีต: เมนู ตรวจแบบฝน &gt; ตั้งรหัสครู</p>
+<input type="password" id="lpin" autocomplete="current-password" aria-label="รหัสครู (PIN)">
+<p id="lmsg" style="color:var(--bad);margin:8px 0 0" hidden></p>
+<button class="pri" id="lgo" style="width:100%;margin-top:12px;min-height:60px;font-size:19px">เข้าใช้งาน</button><button class="ghost" id="lother" style="width:100%;margin-top:6px" hidden>ใช้ลิงก์อื่น</button></div>
+<p class="mute" style="text-align:center">ลิงก์และ PIN เก็บไว้ในเครื่องนี้เท่านั้น ไม่ได้อยู่บนเว็บ</p>
+</main></div>
+<nav class="tabs" id="tabs"><button data-tab="home" class="on"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></svg>ชุดข้อสอบ</button><button data-tab="settings"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>ตั้งค่า</button></nav>
+<div class="dock" id="dock" hidden><div id="dockbtns"></div></div>
+<canvas id="loupe" width="450" height="450" hidden></canvas>
+<div id="toast" hidden><span id="tmsg"></span><button id="tundo" hidden>ย้อนกลับ</button></div>
+
 <script src="engine.js"></script>
 <script>
-{
-const LOGO = 'logo-rn.png';
-const $ = id => document.getElementById(id), app = $('app');
-/* ---------- เครื่องมือสร้างหน้า (ใส่ข้อความเป็นข้อความเสมอ ไม่ใช่ HTML) ---------- */
-const h = (tag, p, ...kids) => { const e = document.createElement(tag); for (const k in p || {}) { if (k === 'on') e.onclick = p.on; else if (k === 'cls') e.className = p.cls; else if (k in e) e[k] = p[k]; else e.setAttribute(k, p[k]); } e.append(...kids.flat().filter(c => c != null && c !== false)); return e; };
-const btn = (t, on, cls, dis) => h('button', { on: on, cls: cls || '', disabled: !!dis, type: 'button' }, t);
-let toastT; const toast = t => { const e = $('toast'); e.textContent = t; e.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => e.hidden = true, 4000); };
-const LS = { get: k => { try { return JSON.parse(localStorage.getItem('fon.' + k)); } catch (e) { return null; } }, set: (k, v) => { try { v == null ? localStorage.removeItem('fon.' + k) : localStorage.setItem('fon.' + k, JSON.stringify(v)); return true; } catch (e) { return false; } } };
-const fmt = v => v == null ? '–' : String(Math.round(v * 100) / 100);
-const pause = () => new Promise(r => setTimeout(r, 30));
+'use strict';
+const $=id=>document.getElementById(id),TH='กขคงจ';
+const el=(t,p,...kids)=>{const e=Object.assign(document.createElement(t),p||{});e.append(...kids);return e;};
+const pause=()=>new Promise(r=>setTimeout(r,40));
+const IC={"plus": "<path d=\"M12 5v14M5 12h14\"/>", "q": "<path d=\"M9.1 9a3 3 0 1 1 4.2 2.7c-.8.4-1.3 1.1-1.3 2v.3\"/><path d=\"M12 17.5h.01\"/>", "scan": "<path d=\"M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M7 12h10\"/>", "users": "<circle cx=\"9\" cy=\"8\" r=\"3.5\"/><path d=\"M2.5 20c.6-3.4 3.2-5.5 6.5-5.5s5.9 2.1 6.5 5.5\"/><path d=\"M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.8c1.7.8 2.8 2.6 3 5.2\"/>", "key": "<circle cx=\"7.5\" cy=\"15.5\" r=\"4\"/><path d=\"M10.5 12.5 20 3M16.5 6.5l3 3M14 9l2 2\"/>", "sliders": "<path d=\"M4 7h10M18 7h2M4 17h4M12 17h8\"/><circle cx=\"16\" cy=\"7\" r=\"2\"/><circle cx=\"10\" cy=\"17\" r=\"2\"/>", "photos": "<rect x=\"3\" y=\"5\" width=\"14\" height=\"14\" rx=\"2\"/><path d=\"M7 2h12a2 2 0 0 1 2 2v12\"/><path d=\"m3 15 4-4 4 4 2-2 4 4\"/>", "camera": "<path d=\"M4 8h3l2-3h6l2 3h3v11H4z\"/><circle cx=\"12\" cy=\"13\" r=\"3.5\"/>", "list": "<rect x=\"4\" y=\"3\" width=\"16\" height=\"18\" rx=\"2\"/><path d=\"M8 8h8M8 12h8M8 16h5\"/>", "sheet": "<rect x=\"4\" y=\"3\" width=\"16\" height=\"18\" rx=\"2\"/><path d=\"M4 9h16M4 15h16M10 3v18\"/>", "userx": "<circle cx=\"9\" cy=\"8\" r=\"3.5\"/><path d=\"M2.5 20c.6-3.4 3.2-5.5 6.5-5.5 1.7 0 3.2.6 4.3 1.6\"/><path d=\"m16 15 5 5M21 15l-5 5\"/>", "sum": "<path d=\"M18 5H6l6 7-6 7h12\"/>", "ok": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"m8 12 3 3 5-6\"/>", "no": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"m9 9 6 6M15 9l-6 6\"/>", "blank": "<circle cx=\"12\" cy=\"12\" r=\"9\"/>", "award": "<circle cx=\"12\" cy=\"9\" r=\"5\"/><path d=\"m8.5 13-1.5 8 5-3 5 3-1.5-8\"/>", "home": "<path d=\"M3 11 12 4l9 7\"/><path d=\"M5 10v10h14V10\"/>", "cog": "<circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1\"/>", "trash": "<path d=\"M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13\"/>", "back": "<path d=\"m15 5-7 7 7 7\"/>"};
+const icon=(n,c)=>{const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('class','i'+(c?' '+c:''));s.setAttribute('aria-hidden','true');s.innerHTML=IC[n];return s;};
 
-/* ---------- ที่เก็บข้อมูล: ชีตผ่าน Apps Script หรือในเครื่อง (หน้าตัวอย่าง) ---------- */
-const DEMO = false;
-/* ลิงก์ชวน #s=<รหัส deployment> เติมที่อยู่ชีตให้ เพื่อนจึงใส่แค่ PIN  รหัสนี้ค้างไว้ในที่อยู่หน้าเว็บ
-   เพราะไอคอนบนหน้าจอโฮมของ iPhone ไม่เห็นข้อมูลที่ Safari เก็บไว้  PIN ไม่เคยอยู่ในลิงก์ */
-const APPLE = 'standalone' in navigator || /iPhone|iPad|iPod/.test(navigator.userAgent);
-const idOf = t => { const m = /(?:\/s\/|#s=)([\w-]{20,200})/.exec(String(t || '')); return m ? m[1] : ''; };
-let SID = DEMO ? '' : LS.get('sid') || '', PIN = DEMO ? 'demo' : LS.get('pin') || '', SHEET = '';
-const inviteLink = () => location.origin + location.pathname + '#s=' + SID;
-const keepAddress = () => { if (!DEMO && SID && location.hash !== '#s=' + SID) try { history.replaceState(history.state, '', '#s=' + SID); } catch (e) { } };
-const useSheet = id => { if (id === SID) return; SID = id; PIN = ''; LS.set('sid', id); LS.set('pin', null); };
-if (!DEMO) { const id = idOf(location.hash); /* ไอคอนเดิมพาลิงก์เดิมมาทุกครั้ง ต้องไม่ย้อนชีตที่ครูเลือกใหม่ภายหลัง */ if (id && id !== SID && LS.get('seen') !== id) { useSheet(id); LS.set('seen', id); } keepAddress(); addEventListener('hashchange', () => { const n = idOf(location.hash); if (n && n !== SID) location.reload(); }); }
-const demo = (() => {
-  let D = LS.get('demo') || { exams: [], rows: {} };
-  const ex = id => D.exams.find(e => e.id === id), rows = id => D.rows[id] || (D.rows[id] = []);
-  const pub = e => { const R = rows(e.id); return Object.assign({}, e, { count: R.length, avg: R.length ? R.reduce((s, r) => s + r.score, 0) / R.length : null }); };
-  const F = {
-    init: () => ({ exams: D.exams.map(pub), url: '' }),
-    saveExam: x => { let e = x.id && ex(x.id); if (!e) { e = { id: 'e' + Date.now().toString(36), key: '-'.repeat(x.n) }; D.exams.push(e); } const key = (e.key + '-'.repeat(x.n)).slice(0, x.n).split('').map(c => Number(c) >= x.ch ? '-' : c).join(''); Object.assign(e, x, { id: e.id, key: key }); rows(e.id).forEach(r => r.score = scoreOf(r.ans, e.key, e.pts)); return pub(e); },
-    setKey: x => { const e = ex(x.id); e.key = x.key; rows(e.id).forEach(r => r.score = scoreOf(r.ans, e.key, e.pts)); return pub(e); },
-    deleteExam: x => { D.exams = D.exams.filter(e => e.id !== x.id); delete D.rows[x.id]; return true; },
-    results: x => ({ exam: pub(ex(x.id)), rows: rows(x.id).slice().sort((a, b) => a.no - b.no) }),
-    save: x => x.items.map(it => { const e = ex(x.id), R = rows(x.id), no = String(Number(it.no)), c = R.find(r => r.no === no); if (c && c.ans !== it.ans && c.ans !== it.over) return { ok: false, conflict: { ans: c.ans, score: c.score } }; const sc = scoreOf(it.ans, e.key, e.pts); if (c) { c.ans = it.ans; c.score = sc; } else R.push({ no: no, name: '', ans: it.ans, score: sc }); return { ok: true, score: sc }; }),
-    remove: x => { D.rows[x.id] = rows(x.id).filter(r => r.no !== x.no); return true; }
+
+/* ---------- storage on this phone ---------- */
+const LS={get(k){try{return localStorage.getItem('fon.'+k)||''}catch(e){return ''}},set(k,v){try{v?localStorage.setItem('fon.'+k,v):localStorage.removeItem('fon.'+k)}catch(e){}}};
+const CFG={url:LS.get('url'),pin:LS.get('pin')};
+/* invite link: #s=<deployment id> fills in the backend address, so a colleague types only the PIN */
+let INVITED=false;
+const idOf=t=>(/(?:#s=|&s=|\/s\/)([\w-]{20,200})/.exec(t)||[])[1]||'';
+const backendUrl=id=>'https://script.google.com/macros/s/'+id+'/exec';
+const inviteLink=()=>{const id=idOf(CFG.url);return id?location.origin+location.pathname+'#s='+id:'';};
+/* keep the backend id in the address, so an icon or a shared address asks for the PIN only */
+function keepAddress(){const l=inviteLink();if(l&&l!==location.href)try{history.replaceState(history.state,'',l);}catch(e){}}
+(()=>{const id=idOf(location.hash);
+  /* an icon repeats the same id at every launch: it must not undo a backend chosen later on this phone */
+  if(id&&!(CFG.url&&LS.get('sid')===id)){const u=backendUrl(id);LS.set('sid',id);if(u!==CFG.url){CFG.url=u;CFG.pin='';LS.set('url',u);LS.set('pin','');}}
+  INVITED=!!id&&backendUrl(id)===CFG.url;keepAddress();})();
+addEventListener('hashchange',()=>{const id=idOf(location.hash);if(id&&backendUrl(id)!==CFG.url)location.reload();});   // invite link pasted into an open page
+let saveImg=LS.get('saveImg')!=='0',autoShot=LS.get('auto')!=='0';
+
+/* ---------- talking to the sheet ---------- */
+async function api(fn,...args){
+  if(!CFG.url||!CFG.pin){showLogin('');const e=new Error('ยังไม่ได้เข้าใช้งาน');e.code='NO_LOGIN';throw e;}
+  let r;
+  try{r=await fetch(CFG.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,args,pin:CFG.pin}),redirect:'follow',cache:'no-store'});}
+  catch(e){const x=new Error('ต่ออินเทอร์เน็ตหรือชีตไม่ได้');x.code='NET';throw x;}
+  let j;try{j=await r.json();}catch(e){const x=new Error('ชีตตอบกลับผิดรูปแบบ: ตรวจว่าลิงก์ถูก และ Deploy แบบ Who has access: Anyone แล้ว');x.code='BAD_URL';throw x;}
+  if(!j.ok){const x=new Error(j.error||'ผิดพลาด');x.code=j.code;if(['BAD_PIN','NO_PIN','LOCKED'].includes(j.code))showLogin(j.error);
+    if(j.code==='BAD_FN'){x.message='โค้ดในชีตยังเป็นรุ่นก่อน วาง Code.gs ฉบับใหม่ แล้ว Deploy เป็น New version';}throw x;}
+  if(fn==='getInit'&&j.data.app!=='fon'){const x=new Error('ลิงก์นี้เป็นของแอปกระดาษเขียว ใช้ลิงก์จากชีตแบบฝน');x.code='BAD_APP';throw x;}
+  return j.data;
+}
+function showLogin(msg){$('login').hidden=false;$('lurl').value=CFG.url;const inv=!!CFG.url&&(INVITED||LS.get('invited')==='1');$('lurlbox').hidden=inv;$('lother').hidden=!inv;$('lsub').textContent=inv?'ใส่ PIN ที่ได้รับจากผู้ชวน':'เชื่อมกับ Google Sheet ของคุณ (ทำครั้งเดียว)';$('lpinhint').textContent=inv?'ถามผู้ที่ส่งลิงก์ให้':'ตั้งจากชีต: เมนู ตรวจแบบฝน > ตั้งรหัสครู';$('lpin').value='';$('lmsg').textContent=msg||'';$('lmsg').hidden=!msg;}
+$('lgo').onclick=async()=>{
+  const id=idOf($('lurl').value.trim()),u=id?backendUrl(id):'',pin=$('lpin').value,bad=t=>{$('lmsg').hidden=false;$('lmsg').textContent=t;};
+  if(!u)return bad($('lurl').value.trim()?'ลิงก์นี้ใช้ไม่ได้ วางลิงก์ชวนที่ได้รับทั้งบรรทัด หรือ Web app URL ที่ลงท้ายด้วย /exec':'วางลิงก์ชวนก่อน ถ้าไม่มีให้ขอจากครูที่ใช้แอปอยู่');
+  if(!pin)return bad('ใส่ PIN');
+  CFG.url=u;CFG.pin=pin;$('lgo').disabled=true;$('lmsg').hidden=true;
+  try{const d=await api('getInit');LS.set('url',u);LS.set('pin',pin);keepAddress();if(INVITED)LS.set('invited','1');$('login').hidden=true;start(d);}
+  catch(e){CFG.pin='';bad(e.message);}
+  $('lgo').disabled=false;
+};
+
+$('lother').onclick=()=>{$('lurlbox').hidden=false;$('lother').hidden=true;$('lurl').focus();};
+
+/* ---------- messages ---------- */
+function say(t){$('msg').textContent=t;$('msg').hidden=!t;}
+let tt=null;
+function toast(t,undo){clearTimeout(tt);$('tmsg').textContent=t;$('toast').hidden=false;$('tundo').hidden=!undo;$('tundo').onclick=()=>{$('toast').hidden=true;undo&&undo();};tt=setTimeout(()=>$('toast').hidden=true,undo?7000:3000);}
+
+/* ---------- send queue (survives closing the app) ----------
+   Q = waiting, sending = on its way now, qFail = gave up for now, clash = the sheet holds someone else's result.
+   Items are always removed by identity, never by position: the queue can change while a reply is awaited.
+   Each open tab stores its own list, so two tabs cannot wipe each other's unsent scores. */
+const Q=[],DONE=[];let qBusy=false,sending=[],qFail=[],clash=[],qTry=0,notShared=false,needLogin=false;
+const TAB='fon.q.'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const locks=navigator.locks;if(locks)locks.request(TAB,()=>new Promise(()=>{})).catch(()=>{});
+const samePerson=(a,b)=>a.exam===b.exam&&a.who===b.who;
+const unsent=()=>[...sending,...Q,...qFail,...clash.map(c=>c.op)];
+function saveQ(){const all=unsent();
+  try{all.length?localStorage.setItem(TAB,JSON.stringify(all)):localStorage.removeItem(TAB);}
+  catch(e){try{localStorage.setItem(TAB,JSON.stringify(all.map(o=>Object.assign({},o,{img:undefined}))));}catch(e2){say('ที่เก็บในเครื่องเต็ม อย่าเพิ่งปิดแอปจนกว่าจะส่งครบ');}}}
+/* take over what closed tabs (or the previous version of the app) left unsent */
+async function adoptQ(){
+  const take=async()=>{
+    const held=locks?new Set((await locks.query()).held.map(l=>l.name)):new Set([TAB]),got=[];
+    for(const k of Object.keys(localStorage).filter(k=>k==='fon.queue2'||k.startsWith('fon.q.')).sort()){
+      if(held.has(k)||k===TAB)continue;
+      try{const old=JSON.parse(localStorage.getItem(k)||'[]');if(Array.isArray(old))got.push(...old.filter(o=>o&&o.exam&&o.who));}catch(e){}
+      localStorage.removeItem(k);
+    }
+    /* anything this tab already queued is newer */
+    const keep=got.filter((o,i)=>!got.slice(i+1).some(n=>samePerson(n,o))&&!unsent().some(n=>samePerson(n,o)));
+    if(keep.length){Q.unshift(...keep);qInfo();}
   };
-  return async (fn, arg) => { const r = JSON.parse(JSON.stringify(F[fn](arg || {}))); LS.set('demo', D); return r; };
-})();
-async function api(fn, arg) {
-  if (DEMO) return demo(fn, arg);
-  const ab = new AbortController(), t = setTimeout(() => ab.abort(), 45000); let r;
-  try {
-    const q = await fetch('https://script.google.com/macros/s/' + SID + '/exec', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, arg: arg, pin: PIN }), redirect: 'follow', cache: 'no-store', signal: ab.signal });
-    r = await q.text();
-  } catch (e) { throw new Error('ต่อชีตไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่'); } finally { clearTimeout(t); }
-  try { r = JSON.parse(r); } catch (e) { throw new Error('ชีตไม่ตอบกลับ ตรวจลิงก์ และตั้ง Who has access เป็น Anyone'); }
-  if (r.ok) return r.data;
-  if (r.code === 'BAD_FN') throw new Error('ลิงก์นี้เป็นของแอปกระดาษเขียว ใช้ลิงก์จากชีตแบบฝน');
-  const e = new Error(r.error); e.code = r.code;
-  if (['BAD_PIN', 'NO_PIN', 'LOCKED'].includes(r.code)) { PIN = ''; LS.set('pin', null); login(r.error); }
-  throw e;
+  try{if(locks)await locks.request('fon-adopt',take);else await take();}catch(e){}
 }
-/* กันกดซ้ำ และแสดงข้อผิดพลาดทุกครั้ง */
-let busy = false;
-const run = f => async ev => { if (busy) return; busy = true; const b = ev && ev.currentTarget; if (b && b.disabled !== undefined) b.disabled = true; try { await f(ev); } catch (e) { toast(e.message || 'เกิดข้อผิดพลาด'); } finally { busy = false; if (b && b.isConnected && b.disabled !== undefined) b.disabled = false; } };
-
-/* ---------- หน้าและการย้อนกลับ ---------- */
-let EXAMS = [], X = null, ROWS = [], redraw = null, dockEl = null, goBack = null, skipPop = false;
-/* ปุ่มย้อนกลับของเครื่องพาไปหน้าก่อนในแอป ไม่ใช่ออกจากแอป */
-const deep = () => !!(history.state && history.state.deep);
-if (!DEMO) addEventListener('popstate', () => { if (skipPop) { skipPop = false; keepAddress(); return; } if (!goBack) return; if (busy) { history.pushState({ deep: 1 }, ''); return; } goBack(); });
-function syncBack() { if (DEMO) return; if (goBack && !deep()) history.pushState({ deep: 1 }, ''); else if (!goBack && deep()) { skipPop = true; history.back(); } }
-function page(title, sub, back, ...kids) {
-  if (dockEl) { dockEl.remove(); dockEl = null; }
-  goBack = back || null; syncBack();
-  app.replaceChildren(h('div', { cls: 'bar' }, back && h('button', { cls: 'back', on: back, type: 'button', 'aria-label': 'ย้อนกลับ' }, '‹'), h('h1', {}, title, sub && h('small', {}, sub))), ...kids.flat().filter(Boolean));
+/* what the sheet holds for a student, as one string: the sheet refuses a save when this is not what the app last saw */
+const sig=r=>!r?'':r.score==='ขาด'?'ขาด':r.ans!=null?r.ans:'?'+r.score;
+function enqueue(op,before){
+  op.base=[sig(before)];
+  for(const list of [Q,qFail])for(let i=list.length-1;i>=0;i--)if(samePerson(list[i],op)){  // a newer result replaces one not sent yet
+    const o=list.splice(i,1)[0];op.base.push(...(o.base||[]));if(o.force)op.force=true;
+    if(op.op==='save'&&!op.absent&&!op.img&&o.img)op.img=o.img;}
+  sending.forEach(o=>{if(samePerson(o,op))op.base.push(...(o.base||[]));});
+  if(clash.some(c=>samePerson(c.op,op)))clash=clash.filter(c=>!samePerson(c.op,op));
+  op.base=[...new Set(op.base)].slice(0,8);
+  Q.push(op);qInfo();pump();
 }
-function dock(...b) { dockEl = h('div', { cls: 'dock' }, h('div', {}, b)); document.body.append(dockEl); }
-const show = f => { redraw = f; f(); scrollTo(0, 0); };
-/* ยืนยันในหน้า: แตะครั้งที่สองจึงทำ */
-const twice = (t, t2, f, cls) => { let armed = false; const b = btn(t, ev => { if (!armed) { armed = true; b.textContent = t2; setTimeout(() => { armed = false; b.textContent = t; }, 4000); } else run(f)(ev); }, cls); return b; };
-
-function login(msg, other) {
-  const ask = !SID || other, u = h('input', { type: 'text', id: 'url', autocapitalize: 'off', spellcheck: false, placeholder: 'https://script.google.com/…/exec', 'aria-label': 'ลิงก์เว็บแอปหรือลิงก์ชวน' }), i = h('input', { type: 'password', id: 'pin', autocomplete: 'current-password', 'aria-label': 'PIN' });
-  const go = run(async () => {
-    if (ask) { const id = idOf(u.value); if (!id) { u.focus(); throw new Error('วางลิงก์เว็บแอปที่ลงท้ายด้วย /exec หรือลิงก์ชวน'); } useSheet(id); }
-    PIN = i.value.trim(); if (!PIN) { i.focus(); throw new Error('ใส่ PIN ก่อน'); }
-    const d = await api('init'); LS.set('pin', PIN); keepAddress(); start(d);
-  });
-  page('ตรวจแบบฝน', ask ? 'เชื่อมกับ Google Sheet ของคุณ ทำครั้งเดียว' : 'ใส่ PIN ที่ตั้งไว้ในชีต หรือที่ได้จากผู้ชวน', null, msg && h('div', { cls: 'note' }, msg),
-    h('div', { cls: 'card' }, ask && [h('label', { htmlFor: 'url' }, 'ลิงก์เว็บแอปหรือลิงก์ชวน'), u, h('p', {})], h('label', { htmlFor: 'pin' }, 'PIN'), i, h('p', {}), btn('เข้าใช้งาน', go, 'pri')),
-    !ask && btn('ใช้ชีตอื่น', () => login('', true), 'txt'));
+function retryFailed(){if(!qFail.length)return pump();Q.unshift(...qFail);qFail=[];qTry=0;qInfo();pump();}
+function qInfo(){
+  saveQ();const n=Q.length+sending.length,f=qFail.length,b=$('qbar');b.hidden=!n&&!f&&!clash.length;b.replaceChildren();
+  if(n)b.append('⏳ กำลังส่งเข้าชีต '+n+' รายการ'+(qTry?' (ลองใหม่ครั้งที่ '+qTry+')':''));
+  if(f){const x=el('button',{textContent:'⚠️ ส่งไม่สำเร็จ '+f+' รายการ · แตะเพื่อลองใหม่'});x.style.cssText='min-height:44px;padding:4px 10px;color:var(--bad);border-color:var(--bad);margin-left:6px';x.onclick=retryFailed;b.append(x);}
+  clash.forEach(c=>{
+    const e=EXAMS.find(x=>x.id===c.op.exam),d=el('div',{className:'card clash'}),mine=c.op.op==='del'?'ลบ':c.op.absent?'ขาด':c.score==null?'–':c.score;
+    d.append(el('b',{textContent:'เลขที่ '+c.op.who+(e?' · '+examTitle(e):'')+' มีผลอื่นอยู่ในชีตแล้ว'}),
+      el('p',{className:'mute',textContent:'ในชีต: '+c.cur.score+(c.cur.name?' ('+c.cur.name+')':'')+' · ของคุณ: '+mine+(c.op.name?' ('+c.op.name+')':''),style:'margin:2px 0 8px'}));
+    const row=el('div',{className:'row'}),old=el('button',{textContent:'เก็บผลในชีต'}),own=el('button',{textContent:'ใช้ของฉันแทน'});
+    old.onclick=()=>{clash=clash.filter(x=>x!==c);if(X&&X.id===c.op.exam){R[c.op.who]=c.cur;redraw();}qInfo();toast('เก็บผลเดิมในชีตไว้');};
+    own.onclick=()=>{clash=clash.filter(x=>x!==c);c.op.force=true;Q.push(c.op);qInfo();pump();};
+    row.append(old,own);d.append(row);b.append(d);});
+  if(!n&&!f&&!clash.length&&notShared){b.hidden=false;b.textContent='หมายเหตุ: บัญชีนี้แชร์ลิงก์รูปไม่ได้ รูปในชีตอาจไม่ขึ้น';}
 }
-function start(d) { EXAMS = d.exams; SHEET = d.url; show(home); }
-async function reload() { const d = await api('init'); EXAMS = d.exams; SHEET = d.url; }
-
-/* ---------- หน้าแรก ---------- */
-function home() {
-  X = null;
-  page('ตรวจแบบฝน', EXAMS.length ? EXAMS.length + ' ชุดข้อสอบ' : '', null,
-    DEMO && h('div', { cls: 'note' }, 'หน้านี้เป็นตัวอย่างให้ลอง ผลเก็บอยู่ในเบราว์เซอร์นี้เท่านั้น ยังไม่ลงชีต'),
-    EXAMS.length ? h('div', { cls: 'card' }, EXAMS.slice().reverse().map(e => h('button', { cls: 'li', type: 'button', on: run(() => openExam(e.id)) }, h('span', { cls: 'b' }, h('b', {}, e.subject + (e.room ? ' ห้อง ' + e.room : '')), h('small', {}, e.n + ' ข้อ · ตรวจแล้ว ' + e.count + ' คน' + (e.count ? ' · เฉลี่ย ' + fmt(e.avg) : '')), !/\d/.test(e.key) && h('span', { cls: 'tag' }, 'ยังไม่มีเฉลย')), h('span', { cls: 'mute' }, '›'))))
-      : h('div', { cls: 'card' }, h('p', { style: 'margin-top:0' }, 'เริ่มจากสร้างชุดข้อสอบ เลือกจำนวนข้อและหัวกระดาษ แล้วพิมพ์กระดาษคำตอบให้นักเรียนฝน'), sheetCanvas({ n: 20, ch: 5, digits: 2, up: 8 }, headOf(blank()))),
-    !DEMO && [SHEET && h('a', { cls: 'btn', href: SHEET, target: '_blank', rel: 'noopener' }, 'เปิดชีตคะแนน'), h('h2', {}, 'ชวนเพื่อนครู'),
-      h('div', { cls: 'card' }, h('p', { cls: 'mute', style: 'margin-top:0' }, 'เพื่อนเปิดลิงก์แล้วใส่ PIN คนที่มี PIN เห็นและแก้ได้ทุกชุด ส่ง PIN แยกจากลิงก์'), h('input', { type: 'text', id: 'invite', readOnly: true, value: inviteLink(), 'aria-label': 'ลิงก์ชวน' }), h('p', {}), btn('คัดลอกลิงก์ชวน', async () => { try { await navigator.clipboard.writeText(inviteLink()); toast('คัดลอกแล้ว'); } catch (e) { $('invite').select(); toast('กดค้างที่ช่องแล้วเลือกคัดลอก'); } })),
-      twice('ออกจากระบบในเครื่องนี้', 'แตะอีกครั้งเพื่อออก', async () => { PIN = ''; LS.set('pin', null); login(''); }, 'txt')]);
-  dock(btn('สร้างชุดข้อสอบ', () => openForm(null), 'pri'));
-}
-
-/* ---------- สร้าง / แก้ชุดข้อสอบ ---------- */
-const HEADS = [['logo', 'โลโก้โรงเรียน'], ['subject', 'วิชา'], ['name', 'ชื่อ-สกุล'], ['room', 'ชั้น'], ['no', 'เลขที่'], ['date', 'วันที่'], ['score', 'คะแนน']];
-const blank = () => ({ subject: '', room: '', n: 20, ch: 5, digits: 2, up: 8, pts: 1, head: { title: 'กระดาษคำตอบ', logo: true, subject: true, name: true, room: true, no: true, date: false, score: true, fill: true } });
-const headOf = e => Object.assign({}, e.head, e.head.fill ? { subjectText: e.subject, roomText: e.room } : {});
-let F = null, logoImg = null;
-function sheetCanvas(cfg, head) {
-  const L = layout(cfg), c = h('canvas', { role: 'img', 'aria-label': 'ตัวอย่างกระดาษคำตอบ' }), k = 1100 / L.W; c.width = 1100; c.height = L.H * k;
-  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); drawSheet(g, cfg, head, 0, 0, k, logoImg); return c;
-}
-function openForm(e) { F = e ? JSON.parse(JSON.stringify(e)) : Object.assign(blank(), EXAMS.length ? JSON.parse(JSON.stringify((({ n, ch, digits, up, pts, head }) => ({ n, ch, digits, up, pts, head }))(EXAMS[EXAMS.length - 1]))) : {}); show(form); }
-function form() {
-  const locked = F.id && F.count > 0, box = h('div', { cls: 'card' }), info = h('p', { cls: 'mute', style: 'margin:10px 0 0' });
-  let sync = () => { };
-  const preview = () => { sync(); box.replaceChildren(sheetCanvas(F, headOf(F)), info); info.textContent = F.up + ' แผ่นต่อ A4 · เต็ม ' + fmt(F.n * F.pts) + ' คะแนน' + (F.up === 4 && F.n <= 20 ? ' · วงใหญ่ขึ้น 40%' : ''); };
-  const stepper = (label, key, lo, hi, st) => { const v = h('b', {}, fmt(F[key])), set = d => { const m = typeof hi === 'function' ? hi() : hi; F[key] = Math.min(m, Math.max(lo, F[key] + d * (st || 1))); v.textContent = fmt(F[key]); preview(); }; const dis = locked && key !== 'pts';
-    return h('div', { cls: 'set' }, h('span', {}, label), h('span', { cls: 'step' }, h('button', { type: 'button', 'aria-label': 'ลด ' + label, disabled: dis, on: () => set(-1) }, '−'), v, h('button', { type: 'button', 'aria-label': 'เพิ่ม ' + label, disabled: dis, on: () => set(1) }, '+'))); };
-  const seg = (label, key, opts, after) => { const s = h('span', { cls: 'seg', role: 'group', 'aria-label': label }), dr = () => s.replaceChildren(...opts.map(o => h('button', { type: 'button', cls: F[key] === o ? 'on' : '', 'aria-pressed': String(F[key] === o), disabled: locked, on: () => { F[key] = o; dr(); if (after) after(); preview(); } }, String(o)))); dr(); return h('div', { cls: 'set' }, h('span', {}, label), s); };
-  const input = (id, ph, get, set) => h('input', { type: 'text', id: id, placeholder: ph, value: get(), maxLength: 40, 'aria-label': ph, oninput: ev => { set(ev.target.value); preview(); } });
-  page(F.id ? 'แก้ชุดข้อสอบ' : 'สร้างชุดข้อสอบ', '', () => F.id ? show(exam) : show(home),
-    locked && h('div', { cls: 'note' }, 'ชุดนี้มีผลตรวจแล้ว จึงเปลี่ยนแบบกระดาษไม่ได้ ถ้าต้องการแบบอื่นให้สร้างชุดใหม่'),
-    h('div', { cls: 'card' }, h('div', { cls: 'r' }, input('f-sub', 'วิชา', () => F.subject, v => F.subject = v), h('span', { style: 'flex:.55' }, input('f-room', 'ห้อง', () => F.room, v => F.room = v)))),
-    h('div', { cls: 'card' }, stepper('จำนวนข้อ (สูงสุด 50)', 'n', 1, 50), seg('ตัวเลือก', 'ch', [3, 4, 5]), stepper('หลักของเลขที่', 'digits', 1, 5), stepper('คะแนนต่อข้อ', 'pts', .5, 20, .5), seg('แผ่นต่อ A4', 'up', [8, 4])),
-    h('h2', {}, 'หัวกระดาษ'),
-    h('div', { cls: 'card' }, input('f-title', 'ชื่อบนหัวกระดาษ', () => F.head.title, v => F.head.title = v), h('p', {}),
-      h('div', { cls: 'chips' }, HEADS.concat([['fill', 'พิมพ์วิชาและห้องให้เลย']]).map(([k, t]) => h('label', {}, h('input', { type: 'checkbox', checked: !!F.head[k], onchange: ev => { F.head[k] = ev.target.checked; preview(); } }), t)))),
-    h('h2', {}, 'ตัวอย่าง'), box,
-    F.id && twice('ลบชุดข้อสอบนี้', 'แตะอีกครั้งเพื่อยืนยันลบ', async () => { await api('deleteExam', { id: F.id }); LS.set('batch.' + F.id, null); await reload(); show(home); toast('ลบแล้ว'); }, 'danger'));
-  /* 8 แผ่นต่อ A4 ใส่ได้ 20 ข้อ เกินนั้นสลับเป็น 4 แผ่นให้เอง */
-  const segs = app.querySelectorAll('.seg')[1], note = h('p', { cls: 'mute', style: 'margin:4px 0 0' }, 'แบบ 8 แผ่นใส่ได้ไม่เกิน 20 ข้อ ข้อมากกว่านั้นใช้ 4 แผ่น');
-  segs.parentNode.after(note);
-  sync = () => { if (F.n > 20 && F.up === 8) F.up = 4; [...segs.children].forEach(b => { const on = b.textContent === String(F.up); b.className = on ? 'on' : ''; b.setAttribute('aria-pressed', String(on)); if (b.textContent === '8') b.disabled = locked || F.n > 20; }); };
-  preview();
-  dock(btn('ยกเลิก', () => F.id ? show(exam) : show(home)), btn('บันทึก', run(async () => {
-    if (!F.subject.trim()) { $('f-sub').focus(); throw new Error('ใส่ชื่อวิชาก่อน'); }
-    F.subject = F.subject.trim(); F.room = F.room.trim();
-    if (EXAMS.some(e => e.id !== F.id && e.subject === F.subject && e.room === F.room)) throw new Error('มีชุดของวิชาและห้องนี้อยู่แล้ว');
-    const e = await api('saveExam', F); await reload(); await openExam(e.id); toast('บันทึกแล้ว');
-  }), 'pri'));
-}
-
-/* ---------- หน้าชุดข้อสอบ ---------- */
-let BATCH = [];  /* รูปที่อ่านแล้วยังไม่บันทึก: {no, ans, flag[], img?, conflict?, over?, error?} */
-const keep = () => LS.set('batch.' + X.id, BATCH.length ? BATCH.map(b => ({ no: b.no, ans: b.ans, flag: b.flag, noFlag: b.noFlag, over: b.over, conflict: b.conflict })) : null);
-async function openExam(id) { const d = await api('results', { id: id }); X = d.exam; ROWS = d.rows; BATCH = LS.get('batch.' + id) || []; show(exam); }
-async function refresh() { const d = await api('results', { id: X.id }); X = d.exam; ROWS = d.rows; await reload(); }
-const hasKey = () => /\d/.test(X.key), full = () => X.key.replace(/\D/g, '').length * X.pts;
-const fileBtn = (t, cls, multi, cam, on, dis) => { const i = h('input', { type: 'file', accept: 'image/*', multiple: multi, 'aria-label': t, disabled: !!dis, onchange: async () => { const fs = [...i.files]; i.value = ''; if (fs.length) await run(() => on(fs))(); } }); if (cam) i.setAttribute('capture', 'environment'); return h('span', { cls: 'file btn ' + (cls || ''), style: dis ? 'opacity:.45' : '' }, t, i); };
-function exam() {
-  const nos = ROWS.map(r => Number(r.no)), top = nos.length ? Math.max(...nos) : 0, miss = []; if (top <= 100) for (let i = 1; i < top; i++) if (!nos.includes(i)) miss.push(i);
-  const k = X.key.replace(/\D/g, '').length;
-  page(X.subject, (X.room ? 'ห้อง ' + X.room + ' · ' : '') + X.n + ' ข้อ', run(async () => { await reload(); show(home); }),
-    h('div', { cls: 'card' },
-      h('div', { cls: 'r' }, btn('พิมพ์กระดาษ', run(makePdf)), btn(k ? 'เฉลย ' + k + '/' + X.n + ' ข้อ' : 'ใส่เฉลย', () => { KEY = X.key.split(''); show(keyPage); }, k ? '' : 'pri')),
-      h('p', { cls: 'mute', style: 'margin:10px 0 0' }, 'พิมพ์ที่ขนาด 100% (ไม่เลือก "พอดีหน้า") แล้วตัดตามเส้นประ'), h('div', { id: 'pdfout' })),
-    h('h2', {}, 'ตรวจจากรูป'),
-    h('div', { cls: 'card' }, !hasKey() && h('p', { cls: 'mute', style: 'margin-top:0' }, 'ใส่เฉลยก่อน แล้วจึงเริ่มตรวจได้'),
-      h('div', { cls: 'r' }, fileBtn('ถ่ายรูป', 'pri', false, true, scan, !hasKey()), fileBtn('เลือกหลายรูป', '', true, false, scan, !hasKey())),
-      DEMO && h('p', { style: 'margin-bottom:0' }, btn('ลองกับกระดาษตัวอย่าง 4 แผ่น', run(sampleScan), '', !hasKey())),
-      h('p', { cls: 'mute', style: 'margin-bottom:0' }, 'รูปละ 1 แผ่น ให้เห็นจุดดำครบทุกจุด วางบนพื้นที่สีต่างจากกระดาษ'), h('div', { id: 'prog', role: 'status' })),
-    BATCH.length > 0 && [h('h2', {}, 'รอบันทึก ' + BATCH.length + ' แผ่น'), h('div', { cls: 'card' }, BATCH.map((b, i) => h('button', { cls: 'li', type: 'button', on: () => openSheet(b, i) }, h('span', { cls: 'no' }, b.no ? String(Number(b.no)) : '?'), h('span', { cls: 'b' }, badges(b)), h('span', { cls: 'sc' }, b.fail ? '–' : fmt(scoreOf(b.ans, X.key, X.pts))))))],
-    h('h2', {}, 'ผลสอบ' + (ROWS.length ? ' ' + ROWS.length + ' คน · เฉลี่ย ' + fmt(X.avg) + ' / ' + fmt(full()) : '')),
-    ROWS.length ? h('div', { cls: 'card' }, ROWS.map(r => h('button', { cls: 'li', type: 'button', on: () => openSheet({ no: r.no, ans: r.ans, flag: [], saved: r.ans }, -1) }, h('span', { cls: 'no' }, r.no), h('span', { cls: 'b' }, r.name || h('span', { cls: 'mute' }, 'เลขที่ ' + r.no)), h('span', { cls: 'sc' }, fmt(r.score))))) : h('p', { cls: 'mute' }, 'ยังไม่มีผลสอบ'),
-    miss.length > 0 && h('p', { cls: 'mute' }, 'ยังไม่มีผลเลขที่ ' + miss.join(', ')),
-    h('div', { cls: 'r' }, btn('แก้ชุดข้อสอบ', () => openForm(X)), SHEET && h('a', { cls: 'btn', href: SHEET, target: '_blank', rel: 'noopener' }, 'เปิดชีต')));
-  if (BATCH.length) dock(btn('บันทึก ' + ready().length + ' แผ่นที่พร้อม', run(saveBatch), 'pri', !ready().length));
-}
-const need = b => b.flag.filter(Boolean).length;
-const dup = b => b.no && BATCH.filter(c => c.no && Number(c.no) === Number(b.no)).length > 1;
-const ready = () => BATCH.filter(b => !b.fail && Number(b.no) && !dup(b) && !b.conflict && !need(b) && !b.noFlag);
-function badges(b) {
-  const o = [], t = (s, c) => o.push(h('span', { cls: 'tag ' + (c || '') }, s));
-  if (b.fail) t(b.fail, 'bad');
-  else {
-    if (!Number(b.no)) t('ไม่รู้เลขที่', 'bad'); else if (b.noFlag) t('ดูเลขที่');
-    if (dup(b)) t('เลขที่ซ้ำในชุดนี้', 'bad'); if (b.conflict) t('มีผลเดิม ' + fmt(b.conflict.score), 'bad'); if (need(b)) t('ให้ดู ' + need(b) + ' ข้อ'); if (b.error) t(b.error, 'bad');
-    if (!o.length) t('พร้อมบันทึก', 'ok');
+function redraw(){if(view==='exam'&&X)drawExam();if(view==='list'&&X)drawList();}
+const STOP=['BAD_PIN','NO_PIN','LOCKED','NO_LOGIN'];
+async function pump(){
+  if(qBusy||!CFG.pin||needLogin)return;qBusy=true;
+  while(Q.length){
+    sending=Q.splice(0,5);qInfo();
+    const chunk=sending;let wait=0;
+    try{
+      const r=await api('saveResults',chunk);sending=[];qTry=0;const bad=[];let gone=0;
+      chunk.forEach((op,i)=>{const x=r[i]||{};
+        if(x.shared===false)notShared=true;
+        if(x.conflict){if(!Q.some(n=>samePerson(n,op)))clash.push({op,cur:x.conflict,score:x.score});return;}
+        if(x.gone)gone++;else if(x.ok===false)bad.push('เลขที่ '+op.who+': '+x.error);
+        else DONE.push({op,t:Date.now()});});
+      if(bad.length)say('ชีตไม่รับบางรายการ (ข้ามไปแล้ว):\n'+bad.join('\n'));
+      else if(gone)say('ข้าม '+gone+' รายการของชุดข้อสอบที่ถูกลบไปแล้ว');
+    }catch(e){
+      const left=chunk.filter(o=>!Q.some(n=>samePerson(n,o)));sending=[];  // drop those a newer result has replaced
+      if(STOP.includes(e.code)){Q.unshift(...left);qTry=0;needLogin=true;break;}           // wrong PIN: keep everything, wait for the login
+      if(e.code==='NO_EXAM')say('ข้ามรายการของชุดข้อสอบที่ถูกลบไปแล้ว');
+      else if(++qTry>=3){qFail.push(...left);qTry=0;say('ส่งเข้าชีตไม่สำเร็จ: '+e.message);}
+      else{Q.unshift(...left);wait=1500*qTry;}
+    }
+    qInfo();if(wait)await new Promise(r=>setTimeout(r,wait));
   }
-  return o;
+  qBusy=false;qInfo();
 }
+const unsavedWork=()=>batch.some(x=>!x.saved&&!x.error)||view==='edit'||!!(D&&D.dirty);
+addEventListener('beforeunload',e=>{if(unsent().length||unsavedWork()){e.preventDefault();e.returnValue='';}});
+addEventListener('online',retryFailed);
 
-/* ---------- PDF ---------- */
-let downloads = null; if (DEMO && window.claude && claude.use) claude.use('downloads').then(d => { downloads = d; }).catch(() => { });
-async function makePdf() {
-  const out = $('pdfout'); out.replaceChildren(h('p', { cls: 'mute' }, 'กำลังทำ PDF…')); await pause();
-  const c = document.createElement('canvas'), s = drawPage(c, X, headOf(X), logoImg, 300);
-  const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .92)); if (!blob) throw new Error('เครื่องนี้ทำ PDF ไม่สำเร็จ ลองบนคอมพิวเตอร์');
-  const pdf = pdfFromJpeg(new Uint8Array(await blob.arrayBuffer()), c.width, c.height, s.w, s.h); c.width = 1;
-  const name = ('กระดาษคำตอบ ' + X.subject + (X.room ? ' ' + X.room : '')).replace(/[\/\\:*?"<>|]/g, '-') + '.pdf';
-  if (downloads) {
-    out.replaceChildren(h('p', {}, btn('บันทึก PDF', run(async () => { await downloads.save({ filename: name, data: new Blob([pdf], { type: 'application/pdf' }) }); }), 'pri')));
-  } else if (APPLE && navigator.maxTouchPoints > 1 && navigator.canShare && navigator.canShare({ files: [new File([pdf], name, { type: 'application/pdf' })] })) {
-    out.replaceChildren(h('p', {}, btn('ส่งหรือพิมพ์ PDF', run(async () => { try { await navigator.share({ files: [new File([pdf], name, { type: 'application/pdf' })] }); } catch (e) { if (e.name !== 'AbortError') throw new Error('ส่งไฟล์ไม่สำเร็จ ลองอีกครั้ง'); } }), 'pri')));
-  } else { out.replaceChildren(h('p', {}, h('a', { cls: 'btn pri', id: 'dl', href: URL.createObjectURL(new Blob([pdf], { type: 'application/pdf' })), download: name }, 'บันทึก PDF'))); }
-}
+/* ---------- state ---------- */
+let EXAMS=[],SHEET='';
+let X=null;                 // current exam {id,room,subject,n,key:'01-3…'}
+let S={n:20,ch:5,digits:2,up:8,key:[]};   // current sheet layout, and the key as array (null = no answer)
+let R={};                   // saved results of current exam: who -> {name,score,ans,img}
+const keyArr=k=>k.split('').map(c=>c==='-'?null:+c);
+const keyStr=(a,n)=>Array.from({length:n},(_,i)=>a[i]==null||a[i]<0?'-':String(a[i])).join('');
+const maxScore=()=>S.key.slice(0,S.n).filter(k=>k!=null).length;
+const isSaved=w=>Object.prototype.hasOwnProperty.call(R,String(w).trim());
+const nameOf=w=>(R[String(w).trim()]||{}).name||'';
+function nextNo(after){let n=(after|0)+1;while(isSaved(n))n++;return String(n);}
+let lastWho=0;
+const validWho=w=>/^[0-9A-Za-z\u0E00-\u0E7F-]{1,10}$/.test(String(w).trim());
+const WHO_MSG='เลขที่ใช้ได้เฉพาะตัวเลขหรือตัวอักษร ไม่เว้นวรรค ไม่เกิน 10 ตัว';
+const examTitle=e=>[e.subject,e.room&&('ห้อง '+e.room)].filter(Boolean).join(' · ')||'ไม่มีชื่อ';
 
-/* ---------- เฉลย ---------- */
-let KEY = [];
-function keyPage() {
-  const list = h('div', { cls: 'card' }), head = h('p', { cls: 'mute' });
-  const dr = () => { head.textContent = 'ใส่แล้ว ' + KEY.filter(c => /\d/.test(c)).length + ' จาก ' + X.n + ' ข้อ ข้อที่ไม่ใส่จะไม่คิดคะแนน';
-    list.replaceChildren(...KEY.map((v, i) => h('div', { cls: 'q' }, h('b', {}, String(i + 1)), Array.from({ length: X.ch }, (_, c) => h('button', { type: 'button', cls: v === String(c) ? 'on' : '', 'aria-pressed': String(v === String(c)), 'aria-label': 'ข้อ ' + (i + 1) + ' ' + TH[c], on: () => { KEY[i] = v === String(c) ? '-' : String(c); dr(); } }, TH[c]))))); };
-  page('เฉลย', X.subject, () => show(exam), h('div', { cls: 'card' }, fileBtn('อ่านจากรูปกระดาษเฉลยที่ฝนแล้ว', '', false, false, async fs => {
-    const r = await readFile(fs[0]); if (r.fail) throw new Error(r.fail);
-    KEY = r.ans.replace(/\*/g, '-').split(''); dr(); const m = r.flag.map((f, i) => f ? i + 1 : 0).filter(Boolean); toast(m.length ? 'อ่านแล้ว ช่วยดูข้อ ' + m.join(', ') : 'อ่านเฉลยแล้ว ตรวจดูอีกครั้งก่อนบันทึก');
-  })), head, list);
-  dr(); dock(btn('ยกเลิก', () => show(exam)), btn('บันทึกเฉลย', run(async () => { if (!KEY.some(c => /\d/.test(c))) throw new Error('ใส่เฉลยอย่างน้อย 1 ข้อ'); await api('setKey', { id: X.id, key: KEY.join('') }); await refresh(); show(exam); toast(ROWS.length ? 'บันทึกเฉลยและคิดคะแนนใหม่แล้ว' : 'บันทึกเฉลยแล้ว'); }), 'pri'));
+/* ---------- navigation ---------- */
+let view='home';const stack=[];
+/* where each screen was scrolled to: a screen opened anew starts at the top, one returned to stays where it was */
+const scrollAt={};if('scrollRestoration' in history)history.scrollRestoration='manual';
+const VIEWS=['home','settings','paper','form','exam','list','batch','edit','detail'];
+function go(v,push=true){if(v!==view){scrollAt[view]=scrollY;if(push)scrollAt[v]=0;}if(push&&view!==v)stack.push(view);view=v;for(const x of VIEWS)$('v-'+x).hidden=x!==v;$('tabs').hidden=!['home','settings'].includes(v);document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===v));dock();scrollTo(0,scrollAt[v]||0);syncHistory();}
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{stack.length=0;if(b.dataset.tab==='home')drawHome();go(b.dataset.tab,false);});
+/* bring one person's row or card into view and light it up briefly */
+function showPlace(box,key){
+  const e=[...$(box).children].find(x=>x.dataset.key===String(key));if(!e)return;
+  const r=e.getBoundingClientRect(),low=innerHeight-($('dock').hidden?0:$('dock').offsetHeight);
+  if(r.top<80||(r.bottom>low&&r.top>low*.5))scrollTo(0,Math.max(0,scrollY+r.top-90));
+  e.classList.remove('lit');void e.offsetWidth;e.classList.add('lit');setTimeout(()=>e.classList.remove('lit'),1600);
 }
+function back(){const was=view,who=D&&D.who,card=lastCard;const v=stack.pop()||'home';if(v==='exam'&&X)drawExam();if(v==='list'&&X)drawList();if(v==='home')drawHome();if(v==='batch')drawBatch();if(v==='paper')drawPaper();if(v==='form')fillForm();go(v,false);
+  if(was==='detail'&&v==='list'&&who!=null)showPlace('results',who);if(was==='edit'&&v==='batch'&&card)showPlace('items',card.id);}
+document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>backFrom(view));
+function backFrom(v){
+  if(v==='batch'&&saving){toast('กำลังบันทึก รอสักครู่');return;}
+  if(v==='edit'&&it){if(it.from==='many'){keepEdit();it=null;back();return;}if(it.from==='cam')closeCam();it=null;}
+  if(v==='batch'&&batch.some(x=>!x.saved&&!x.error)&&!armedBack){armedBack=true;toast('ยังมีแผ่นที่ยังไม่บันทึก แตะ ‹ อีกครั้งเพื่อทิ้ง');return;}
+  if(v==='batch'){batch=[];batchRun++;armedBack=false;}
+  if(v==='paper'&&!F.id&&F.printed&&!armedBack){armedBack=true;toast('พิมพ์แล้วแต่ยังไม่บันทึกชุดนี้ กด ถัดไป เพื่อบันทึก หรือแตะ ‹ อีกครั้งเพื่อทิ้ง');return;}
+  if(v==='detail'&&D&&D.dirty&&!armedBack){armedBack=true;toast('ยังไม่ได้บันทึกที่แก้ แตะ ‹ อีกครั้งเพื่อทิ้ง');return;}
+  armedBack=false;back();
+}
+let armedBack=false;
+/* The phone's Back button walks back through the app: one browser history step per screen (the camera counts as one). */
+let histAt=0,histBusy=false;
+const camOpen=()=>!$('v-cam').hidden;
+function syncHistory(){
+  if(histBusy)return;const want=stack.length+(camOpen()?1:0);
+  while(histAt<want)history.pushState({d:++histAt},'');
+  if(histAt>want){histBusy=true;history.go(want-histAt);}
+}
+addEventListener('popstate',e=>{
+  histAt=(e.state&&e.state.d)||0;
+  if(histBusy){histBusy=false;syncHistory();return;}
+  if(camOpen())closeCam();else if(stack.length)backFrom(view);else if(histAt)history.back();
+  syncHistory();
+});
+history.replaceState({d:0},'');
 
-/* ---------- อ่านรูป ---------- */
-const WHY = { marks: 'เห็นจุดดำไม่ครบ ถ่ายใหม่ให้เห็นทั้งแผ่น', cut: 'กระดาษขาดขอบ ถ่ายใหม่', form: 'กระดาษคนละแบบกับชุดนี้' };
-function readCanvas(c) {
-  const d = c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, c.width, c.height), r = readSheet(d.data, c.width, c.height, X);
-  if (!r.ok) return { fail: WHY[r.why], no: '', ans: '-'.repeat(X.n), flag: [] };
-  const f = flatten(d.data, c.width, c.height, X, r.map, layout(X).big ? 8 : 10), o = document.createElement('canvas'); o.width = f.w; o.height = f.h; o.getContext('2d').putImageData(new ImageData(f.data, f.w, f.h), 0, 0);
-  return { no: r.no, noFlag: r.noFlag, ans: ansStr(r.ans), flag: r.flag, img: o.toDataURL('image/jpeg', .7) };
+/* ---------- home ---------- */
+const TM=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+function dateBox(s){const m=/^(\d{4})-(\d\d)-(\d\d)/.exec(s||'');const d=el('div',{className:'date'});
+  if(m){d.append(TM[+m[2]-1],el('b',{textContent:String(+m[3])}));}else d.append(el('b',{textContent:'–'}));return d;}
+function drawHome(){
+  $('empty').hidden=EXAMS.length>0;$('exams').hidden=!EXAMS.length;
+  $('exams').replaceChildren(...EXAMS.slice().reverse().map(e=>{
+    const meta=el('div',{className:'meta'},el('span',{},icon('q'),String(e.n)),el('span',{className:'sep'}),el('span',{},icon('scan'),String(e.count)+(e.students?'/'+e.students:'')),
+      el('span',{className:'sep'}),el('span',{},icon('users'),e.room?'ห้อง '+e.room:'–'));
+    const body=el('div',{className:'body'},el('div',{className:'t',textContent:e.subject||'(ไม่มีชื่อวิชา)'}),meta);
+    if(!e.max)body.append(el('span',{className:'tag t-warn',textContent:'ยังไม่มีเฉลย'}));
+    else if(e.avg!=null)body.append(el('div',{className:'mute',textContent:'เฉลี่ย '+e.avg+' / '+e.max}));
+    const r=el('div',{className:'li'},dateBox(e.created),body);r.onclick=()=>openExam(e);return r;}));
+  $('open').href=SHEET||'#';imgInfo();
 }
-async function readFile(f) {
-  const url = URL.createObjectURL(f), im = new Image(); im.src = url;
-  try { await im.decode(); } catch (e) { return { fail: 'เปิดรูปนี้ไม่ได้', no: '', ans: '-'.repeat(X.n), flag: [] }; } finally { URL.revokeObjectURL(url); }
-  const k = Math.min(1, 2000 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
-  c.getContext('2d', { willReadFrequently: true }).drawImage(im, 0, 0, c.width, c.height); const r = readCanvas(c); c.width = 1; return r;
-}
-async function scan(fs) {
-  let bad = 0;
-  for (let i = 0; i < fs.length; i++) { const p = $('prog'); if (p) p.textContent = 'กำลังอ่าน ' + (i + 1) + ' จาก ' + fs.length; await pause(); const r = await readFile(fs[i]); if (r.fail && fs.length === 1) { p.textContent = ''; throw new Error(r.fail); } if (r.fail) { bad++; r.fail += fs.length > 1 ? ' (รูปที่ ' + (i + 1) + ')' : ''; } BATCH.push(r); keep(); }
-  if (fs.length === 1 && !bad) openSheet(BATCH[BATCH.length - 1], BATCH.length - 1); else { show(exam); toast('อ่านได้ ' + (fs.length - bad) + ' แผ่น' + (bad ? ' ต้องถ่ายใหม่ ' + bad + ' แผ่น' : '')); }
-}
-async function saveBatch() {
-  const L = ready(), out = await api('save', { id: X.id, items: L.map(b => ({ no: b.no, ans: b.ans, over: b.over })) }); let ok = 0;
-  L.forEach((b, i) => { const o = out[i]; if (o.ok) { ok++; BATCH.splice(BATCH.indexOf(b), 1); } else if (o.conflict) b.conflict = o.conflict; else b.error = o.error; });
-  keep(); await refresh(); show(exam); toast('บันทึกแล้ว ' + ok + ' แผ่น' + (ok < L.length ? ' เหลือ ' + (L.length - ok) + ' แผ่นให้ดู' : ''));
-}
+$('copyinv').onclick=async()=>{const l=inviteLink();try{await navigator.clipboard.writeText(l);toast('คัดลอกลิงก์ชวนแล้ว');}catch(e){$('invite').select();toast('กดค้างที่ช่องแล้วเลือกคัดลอก');}};
+function imgInfo(){$('invite').value=inviteLink();$('saveimg').checked=saveImg;$('imginfo').textContent=saveImg?'มีรูปในชีต แต่บันทึกช้ากว่า':'บันทึกเร็ว เก็บแค่คะแนน';}
+$('saveimg').onchange=()=>{saveImg=$('saveimg').checked;LS.set('saveImg',saveImg?'1':'0');imgInfo();};
+let confirmOut=false;
+$('logout').onclick=()=>{if(unsent().length&&!confirmOut){confirmOut=true;$('logout').textContent='ยังส่งไม่ครบ '+unsent().length+' รายการ แตะอีกครั้งเพื่อออก';return;}LS.set('pin','');CFG.pin='';location.reload();};
+async function refreshHome(){try{const d=await api('getInit');EXAMS=d.exams||[];SHEET=d.url||'';drawHome();}catch(e){if(e.code!=='NO_LOGIN')say('โหลดรายการไม่สำเร็จ: '+e.message);}}
 
-/* ---------- ดูและแก้ทีละแผ่น ---------- */
-let S = null, SI = -1, SEL = -1;
-function openSheet(b, i) { S = b; SI = i; SEL = b.flag.findIndex(Boolean); show(sheetPage); }
-function sheetPage() {
-  const L = layout(X), k = L.big ? 8 : 10, c = h('canvas', { id: 'sheet', role: 'img', 'aria-label': 'กระดาษคำตอบที่อ่านได้' }); c.width = Math.round(L.W * k); c.height = Math.round(L.H * k);
-  const g = c.getContext('2d'), sc = h('div', { cls: 'big' }), pickBox = h('div', { cls: 'card', id: 'pick' }), im = new Image(), st = h('div', {});
-  const paint = () => {
-    g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
-    if (im.naturalWidth) g.drawImage(im, 0, 0, c.width, c.height); else { drawSheet(g, X, {}, 0, 0, k, null); g.fillStyle = '#444'; L.q.forEach((r, i) => { const v = S.ans[i]; if (/\d/.test(v)) { g.beginPath(); g.arc(r[v].x * k, r[v].y * k, L.r * k * .85, 0, 7); g.fill(); } }); }
-    const ring = (b, col, w) => { g.strokeStyle = col; g.lineWidth = w || 4; g.beginPath(); g.arc(b.x * k, b.y * k, L.r * k + 2, 0, 7); g.stroke(); };
-    L.q.forEach((r, i) => {
-      const v = S.ans[i], key = X.key[i];
-      if (/\d/.test(v)) ring(r[v], !/\d/.test(key) ? '#7a8399' : v === key ? '#12965a' : '#d5261b');
-      if (/\d/.test(key) && v !== key) { g.setLineDash([5, 4]); ring(r[key], '#12965a', 3); g.setLineDash([]); }
-      if (S.flag[i] || i === SEL) { g.strokeStyle = i === SEL ? '#2547a8' : '#e08a00'; g.lineWidth = 4; g.strokeRect((r[0].x - 6.2) * k, (r[0].y - 1.95) * k, (r[r.length - 1].x - r[0].x + 8.3) * k, 3.9 * k); }
-    });
-    sc.textContent = fmt(scoreOf(S.ans, X.key, X.pts)) + ' / ' + fmt(full());
-  };
-  const status = () => st.replaceChildren(...(SI >= 0 ? badges(S) : []));
-  const choose = () => {
-    pickBox.hidden = SEL < 0; if (SEL < 0) return; const v = S.ans[SEL], f = S.flag[SEL];
-    const set = x => { S.ans = S.ans.slice(0, SEL) + x + S.ans.slice(SEL + 1); S.flag[SEL] = false; if (SI >= 0) keep(); const nx = S.flag.findIndex(Boolean); if (f && nx >= 0) SEL = nx; paint(); choose(); status(); bar(); };
-    pickBox.replaceChildren(h('div', {}, h('b', {}, 'ข้อ ' + (SEL + 1)), ' ', h('span', { cls: 'mute' }, f ? (v === '*' ? 'ฝนเกินหนึ่งวง เลือกคำตอบ' : 'ไม่แน่ใจ แตะคำตอบเพื่อยืนยัน') : 'แตะเพื่อเปลี่ยนคำตอบ')),
-      h('div', { cls: 'q' }, Array.from({ length: X.ch }, (_, i) => h('button', { type: 'button', cls: v === String(i) ? 'on' : '', 'aria-pressed': String(v === String(i)), on: () => set(String(i)) }, TH[i])), h('button', { type: 'button', cls: v === '-' ? 'on' : '', on: () => set('-') }, 'ว่าง'), v === '*' && h('button', { type: 'button', cls: 'on', on: () => set('*') }, 'ผิด')));
-  };
-  c.onclick = ev => { const r = c.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width * L.W, y = (ev.clientY - r.top) / r.height * L.H; let bd = 1e9, bi = -1; L.q.forEach((row, i) => row.forEach(b => { const d = Math.hypot(b.x - x, b.y - y); if (d < bd) { bd = d; bi = i; } })); if (bd < 8) { SEL = bi; paint(); choose(); } };
-  const no = h('input', { type: 'text', inputMode: 'numeric', id: 's-no', value: S.no ? String(Number(S.no)) : '', maxLength: 5, 'aria-label': 'เลขที่', style: 'font-size:28px;font-weight:700;text-align:center;max-width:120px', oninput: () => { S.no = no.value.replace(/\D/g, ''); S.noFlag = false; S.conflict = null; S.over = undefined; if (SI >= 0) keep(); status(); bar(); } });
-  const leave = () => show(exam);
-  const save = run(async () => {
-    if (!Number(S.no)) { no.focus(); throw new Error('ใส่เลขที่ก่อน'); }
-    const o = (await api('save', { id: X.id, items: [{ no: S.no, ans: S.ans, over: S.over || S.saved }] }))[0];
-    if (o.conflict) { S.conflict = o.conflict; if (SI >= 0) keep(); show(sheetPage); return; } if (!o.ok) throw new Error(o.error);
-    if (SI >= 0) { BATCH.splice(BATCH.indexOf(S), 1); keep(); } await refresh(); show(exam); toast('บันทึกเลขที่ ' + Number(S.no) + ' ได้ ' + fmt(o.score) + ' คะแนน');
+/* ---------- make the answer sheet ---------- */
+let F=null;   // the exam being made or changed {id?, room, subject, students, n, ch, digits, up, head, key[]}
+const HEADS=[['logo','โลโก้โรงเรียน'],['subject','วิชา'],['name','ชื่อ-สกุล'],['room','ชั้น'],['no','เลขที่'],['date','วันที่'],['score','คะแนน'],['fill','พิมพ์วิชาและห้องให้เลย']];
+const HEAD0={title:'กระดาษคำตอบ',logo:true,subject:true,name:true,room:true,no:true,date:false,score:true,fill:true};
+const layoutOf=e=>({n:e.n,ch:e.ch,digits:e.digits,up:e.up});
+const headOf=e=>Object.assign({},e.head,e.head.fill?{subjectText:e.subject,roomText:e.room}:{});
+/* a new exam starts from the sheet used last time */
+function newF(e){const b=e||EXAMS[EXAMS.length-1];
+  return Object.assign({id:'',room:'',subject:'',students:0,key:[],n:20,ch:5,digits:2,up:8},b&&layoutOf(b),{head:Object.assign({},HEAD0,b&&b.head)},e&&{id:e.id,room:e.room,subject:e.subject,students:e.students||0,key:keyArr(e.key)});}
+const doneCount=()=>{if(!F.id)return 0;const o=EXAMS.find(e=>e.id===F.id);return X&&X.id===F.id&&X.state==='ready'?Object.keys(R).length:o?o.count:0;};
+let logoImg=null;
+const assets=Promise.all([document.fonts.load('400 20px Sheet','กA'),document.fonts.load('700 20px Sheet','กA'),(async()=>{const im=new Image();im.src='logo-rn.png';await im.decode();logoImg=im;})()].map(p=>p.catch(()=>{})));
+function openPaper(e){
+  F=newF(e);armedSave=false;$('pdfout').replaceChildren();go('paper');drawPaper();assets.then(()=>{if(view==='paper')drawPaper();});
+  if(e)$('pview').scrollIntoView({block:'center'});
+}
+function drawPaper(){
+  const lock=doneCount()>0,seg=(id,k,opts)=>$(id).replaceChildren(...opts.map(o=>{const b=el('button',{textContent:String(o),className:F[k]===o?'on':'',disabled:lock||(k==='up'&&o===8&&F.n>20)});b.setAttribute('aria-pressed',String(F[k]===o));b.onclick=()=>{F[k]=o;changed();};return b;}));
+  if(F.n>20)F.up=4;
+  $('ptitle').textContent=F.id?'กระดาษคำตอบ':'สร้างกระดาษคำตอบ';$('plock').hidden=!lock;
+  for(const [id,v] of [['proom',F.room],['psub',F.subject],['phead',F.head.title]])if($(id).value!==v)$(id).value=v;
+  $('pn').value=F.n;$('pn').disabled=lock;seg('pch','ch',[3,4,5]);seg('pdigits','digits',[1,2,3,4,5]);seg('pup','up',[8,4]);
+  $('pinfo').textContent=(F.n>20?'เกิน 20 ข้อใช้ได้เฉพาะ 4 แผ่นต่อ A4':'แบบ 8 แผ่นใส่ได้ไม่เกิน 20 ข้อ')+(F.id&&!lock?' · ถ้าพิมพ์ไปแล้วอย่าเปลี่ยนแบบ กระดาษที่พิมพ์จะอ่านไม่ได้':'');
+  $('pchips').replaceChildren(...HEADS.map(([k,t])=>{const c=el('input',{type:'checkbox',checked:!!F.head[k]});c.onchange=()=>{F.head[k]=c.checked;$('pdfout').replaceChildren();drawPreview();};return el('label',{},c,t);}));
+  drawPreview();dock();
+}
+function drawPreview(){const c=$('pview'),L=layout(F),k=1100/L.W;c.width=1100;c.height=Math.round(L.H*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);drawSheet(g,F,headOf(F),0,0,k,logoImg);}
+function changed(){$('pdfout').replaceChildren();F.printed=false;armedBack=false;F.key=F.key.map(k=>k!=null&&k<F.ch?k:null);drawPaper();}
+$('pn').onchange=()=>{F.n=Math.min(50,Math.max(1,parseInt($('pn').value)||20));changed();};
+for(const [id,k] of [['proom','room'],['psub','subject'],['froom','room'],['fsub','subject']])$(id).oninput=()=>{F[k]=$(id).value;if(view==='paper'){$('pdfout').replaceChildren();drawPreview();}};
+$('phead').oninput=()=>{F.head.title=$('phead').value;$('pdfout').replaceChildren();drawPreview();};
+$('pprint').onclick=async()=>{
+  const out=$('pdfout'),me=F,b=$('pprint');b.disabled=true;out.replaceChildren(el('p',{className:'mute',textContent:'กำลังทำ PDF…'}));
+  try{
+    await assets;await pause();const c=el('canvas'),z=drawPage(c,F,headOf(F),logoImg,300),blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.92));
+    if(!blob)throw new Error('เครื่องนี้ทำ PDF ไม่สำเร็จ ลองบนคอมพิวเตอร์');
+    const pdf=pdfFromJpeg(new Uint8Array(await blob.arrayBuffer()),c.width,c.height,z.w,z.h);c.width=1;
+    const name=('กระดาษคำตอบ '+F.subject+' '+F.room).trim().replace(/[\/\\:*?"<>|]/g,'-')+'.pdf',file=new File([pdf],name,{type:'application/pdf'});
+    if(me===F)deliverPdf(out,file,()=>{me.printed=true;});
+  }catch(e){out.replaceChildren(el('p',{className:'mute',textContent:e.message}));}
+  b.disabled=false;
+};
+/* iPhone/iPad: the share sheet leads to Print; elsewhere a normal download */
+function deliverPdf(out,file,done){
+  const tip=el('p',{className:'mute',style:'margin:6px 0 0',textContent:'ตอนพิมพ์เลือกขนาด 100% หรือ "ขนาดจริง" อย่าให้ย่อพอดีหน้า'});let b;
+  if(APPLE&&navigator.maxTouchPoints>1&&navigator.canShare&&navigator.canShare({files:[file]})){
+    b=el('button',{textContent:'ส่งหรือพิมพ์ PDF',className:'pri',style:'width:100%'});b.onclick=async()=>{try{await navigator.share({files:[file]});done();}catch(e){if(e.name!=='AbortError')toast('ส่งไฟล์ไม่สำเร็จ ลองอีกครั้ง');}};
+  }else{b=el('a',{id:'dl',href:URL.createObjectURL(file),download:file.name,style:'text-decoration:none'},el('button',{textContent:'บันทึก PDF',className:'pri',style:'width:100%'}));b.onclick=done;}
+  const w=el('div',{style:'margin-top:8px'},b,tip);out.replaceChildren(w);
+}
+$('newexam').onclick=()=>openPaper(null);
+$('t-paper').onclick=()=>openPaper(X);
+
+/* ---------- exam form ---------- */
+$('editexam').onclick=()=>openForm(X);
+$('fpaper').onclick=()=>{if(!F.id){back();return;}$('pdfout').replaceChildren();go('paper');drawPaper();};
+/* from a saved exam, or on from the sheet just made (e = null) */
+function openForm(e){
+  if(e)F=newF(e);
+  $('ftitle').textContent=F.id?'แก้ชุดข้อสอบ':'เฉลยและรายละเอียด';
+  $('keyread').hidden=true;K=null;$('paste').value='';$('delexam').hidden=$('delinfo').hidden=!F.id;armedDel=armedSave=false;$('delexam').textContent='ลบชุดข้อสอบนี้';
+  fillForm();go('form');
+}
+function fillForm(){$('froom').value=F.room;$('fsub').value=F.subject;$('fst').value=F.students||'';$('finfo').textContent=F.n+' ข้อ · ตัวเลือก '+TH[0]+'–'+TH[F.ch-1];drawKeys();}
+$('fst').oninput=()=>{F.students=Math.max(0,Math.min(100,parseInt($('fst').value)||0));};
+function qRow(i,cls,pick,ch=S.ch){const d=el('div',{className:'q',style:'--ch:'+ch},el('b',{textContent:String(i+1)}));
+  for(let k=0;k<ch;k++){const b=el('button',{textContent:TH[k],className:cls(k)});b.onclick=()=>pick(k);d.append(b);}return d;}
+function drawKeys(){$('keys').replaceChildren(...Array.from({length:F.n},(_,i)=>qRow(i,k=>F.key[i]===k?'on':'',k=>{F.key[i]=F.key[i]===k?null:k;drawKeys();},F.ch)));}
+$('applypaste').onclick=()=>{
+  const m={ก:0,ข:1,ค:2,ง:3,จ:4,A:0,B:1,C:2,D:3,E:4,1:0,2:1,3:2,4:3,5:4},arr=[];
+  for(const ch of $('paste').value.toUpperCase().replace(/[\s,.\-]/g,''))if(ch in m)arr.push(m[ch]);
+  if(!arr.length){toast('ไม่พบตัวอักษรเฉลย');return;}
+  if(arr.some(k=>k>=F.ch)){toast('กระดาษชุดนี้มีตัวเลือกถึง '+TH[F.ch-1]+' เท่านั้น');return;}
+  F.key=arr.slice(0,F.n);drawKeys();toast('ใส่เฉลย '+F.key.length+' ข้อแล้ว'+(arr.length>F.n?' (ตัดที่เกิน '+(arr.length-F.n)+' ข้อ)':arr.length<F.n?' ยังขาด '+(F.n-arr.length)+' ข้อ':''));
+};
+let armedDel=false;
+$('delexam').onclick=async()=>{
+  if(!armedDel){armedDel=true;$('delexam').textContent='แตะอีกครั้งเพื่อยืนยันลบ';return;}
+  try{await api('deleteExam',F.id);X=null;stack.length=0;await refreshHome();go('home',false);toast('ลบชุดข้อสอบแล้ว');}catch(e){say(e.message);}
+};
+/* key from a photo */
+let K=null,busy=false;
+$('keycam').onclick=()=>$('fk').click();$('keygal').onclick=()=>$('fkg').click();
+for(const id of ['fk','fkg'])$(id).onchange=async()=>{
+  const f=$(id).files[0];$(id).value='';if(!f||busy)return;busy=true;say('กำลังอ่านกระดาษเฉลย…');
+  try{
+    const im=await load(f);await pause();const d=im.getContext('2d').getImageData(0,0,im.width,im.height).data,r=detect(d,im.width,im.height,F),rc=warp(d,im.width,im.height,r.corners,F),rs=read(rc,F);
+    if(r.score<.6||rs.match<MATCH){say(lowWhy(r.score<.6?r.why:'form')+' ลองถ่ายใหม่');busy=false;return;}
+    let last=-1;rs.forEach((q,i)=>{if(q.marked.length||q.ans>=0)last=i;});
+    if(last<0){say('ไม่พบรอยฝนในกระดาษนี้ ลองถ่ายใหม่ให้เห็นครบทั้งแผ่น');busy=false;return;}
+    K={rc,rs,ans:rs.map(q=>q.ans),n:last+1};$('keyread').hidden=false;say('');drawKeyRead();
+  }catch(e){say('อ่านกระดาษเฉลยไม่สำเร็จ: '+e.message);}
+  busy=false;
+};
+function drawKeyRead(){
+  const n=K.n,rs=K.rs,as=K.ans;paint($('kview'),K.rc,rs,as,as,false,true,F);   // questions after the last filled one count as not used
+  const bad=[];for(let i=0;i<n;i++)if(as[i]<0)bad.push(i);
+  $('kflag').replaceChildren(...bad.map(i=>qRow(i,k=>K.ans[i]===k?'on':'',k=>{K.ans[i]=K.ans[i]===k?-1:k;drawKeyRead();},F.ch)));
+  $('kmsg').textContent=bad.length?'ยังไม่มีคำตอบ '+bad.length+' ข้อ (ข้อ '+bad.map(i=>i+1).join(', ')+') แตะเลือกในรูปหรือด้านบน':'อ่านได้ '+n+' ข้อ'+(n<F.n?' จาก '+F.n+' (ข้อที่เหลือไม่คิดคะแนน)':' ครบ')+' เทียบกับกระดาษอีกครั้งแล้วกดใช้';
+  $('kuse').disabled=bad.length>0;
+}
+$('kview').onclick=e=>{if(!K)return;const h=hitCell($('kview'),e,K.rs);if(!h)return;const [i,k]=h;K.ans[i]=K.ans[i]===k?-1:k;K.rs[i].flag='';K.n=Math.max(K.n,i+1);while(K.n>1&&K.ans[K.n-1]<0)K.n--;drawKeyRead();flashCell($('kview'),K.rs[i].cells[k],7,drawKeyRead);toast('เฉลยข้อ '+(i+1)+(K.ans[i]<0?' = ว่าง':' = '+TH[k]));};
+$('kuse').onclick=()=>{const n=K.n;F.key=K.ans.slice(0,n);K=null;$('keyread').hidden=true;say('');drawKeys();toast('ใช้เฉลย '+n+' ข้อแล้ว');};
+async function saveForm(){
+  const ex=Object.assign({id:F.id||undefined,room:F.room.trim(),subject:F.subject.trim(),key:keyStr(F.key,F.n),students:F.students,head:F.head},layoutOf(F));
+  if(!ex.room&&!ex.subject){toast('ใส่ห้องหรือวิชาก่อน');$(view==='paper'?'proom':'froom').focus();return;}
+  const old=F.id&&EXAMS.find(e=>e.id===F.id);
+  const done=old?(X&&X.id===old.id?Object.keys(R).length:old.count):0;
+  if(old&&(old.key!==ex.key||old.n!==ex.n)&&done&&!armedSave){armedSave=true;dock();toast('เฉลยเปลี่ยน คะแนนที่ตรวจแล้ว '+done+' คนจะถูกคิดใหม่ แตะบันทึกอีกครั้ง');return;}
+  armedSave=false;$('dockbtns').querySelectorAll('button').forEach(b=>b.disabled=true);
+  try{
+    const r=await api('saveExam',ex);await refreshHome();const e=EXAMS.find(x=>x.id===r.id);
+    if(r.rescored)toast('คิดคะแนนใหม่ '+r.rescored+' คนตามเฉลยใหม่ (รูปเดิมในชีตยังเป็นสีตามเฉลยเก่า)');else toast('บันทึกชุดข้อสอบแล้ว');
+    stack.length=0;stack.push('home');scrollAt.exam=old?scrollAt.exam:0;view='exam';await openExam(e,false);
+  }catch(e){say(e.message);dock();}
+}
+let armedSave=false;
+
+/* ---------- exam page ---------- */
+async function openExam(e,push=true){
+  X={id:e.id,room:e.room,subject:e.subject,n:e.n,key:e.key,created:e.created,students:e.students||0,head:e.head,ch:e.ch,digits:e.digits,up:e.up};S=Object.assign(layoutOf(e),{key:keyArr(e.key)});R={};lastWho=0;
+  drawExam();go('exam',push);await loadResults();
+}
+async function loadResults(){
+  const me=X,t0=Date.now();me.state='loading';drawExam();
+  try{
+    const d=await api('getResults',me.id);if(X!==me)return;           // another exam was opened meanwhile
+    R={};d.rows.forEach(r=>R[r.who]=r);
+    /* the reply may be older than what this phone has sent or still has to send */
+    [...DONE.filter(x=>x.t>=t0).map(x=>x.op),...unsent()].filter(o=>o.exam===me.id).forEach(o=>{const p=R[o.who];
+      if(o.op==='del'){delete R[o.who];return;}
+      let sc=0;if(!o.absent)for(let i=0;i<S.n;i++)if(S.key[i]!=null&&o.ans[i]===String(S.key[i]))sc++;
+      R[o.who]={who:o.who,name:o.name||(p&&!o.clearName&&p.name)||'',score:o.absent?'ขาด':sc,ans:o.absent?null:o.ans,img:p?p.img:''};});
+    me.state='ready';drawExam();if(view==='list')drawList();
+  }catch(err){if(X!==me)return;me.state='failed';drawExam();if(!STOP.includes(err.code))say('โหลดผลเดิมไม่สำเร็จ แตะ "โหลดใหม่" ก่อนสแกน: '+err.message);}
+}
+function drawExam(){
+  const st=X.state,go_=$('opencam');go_.lastChild.textContent=st==='loading'?' กำลังโหลด…':st==='failed'?' โหลดใหม่':' เริ่มสแกน';go_.disabled=st==='loading';
+  const nb=dateBox(X.created);nb.id='edate';$('edate').replaceWith(nb);
+  $('etitle').textContent=X.subject||'(ไม่มีชื่อวิชา)';$('e-n').textContent=X.n;$('e-room').textContent=X.room?'ห้อง '+X.room:'–';
+  const n=Object.keys(R).length,tot=X.students;
+  $('eprog').style.width=tot?Math.min(100,100*n/tot)+'%':(n?'100%':'0');
+  $('eprogt').textContent=st==='loading'?'กำลังโหลดผลเดิม…':st==='failed'?'ยังไม่ได้โหลดผลเดิม':tot?n+' / '+tot+' คน ('+Math.round(100*n/tot)+'%)':n+' แผ่น';
+  if(!$('absentbox2').hidden)drawAbsent();
+}
+function counts(r){let ok=0,no=0,bl=0;const a=r.ans;if(!a)return null;for(let i=0;i<S.n;i++){if(S.key[i]==null)continue;const c=a[i];if(c==null||c==='-')bl++;else if(+c===S.key[i])ok++;else no++;}return {ok,no,bl};}
+function ranked(){const rows=Object.entries(R).map(([who,r])=>Object.assign({who},r));
+  const sc=rows.filter(r=>r.score!=='ขาด').sort((a,b)=>b.score-a.score);let rk=0,prev=null;sc.forEach((r,i)=>{if(r.score!==prev){rk=i+1;prev=r.score;}r.rank=rk;});return rows;}
+let LIST=[];
+function drawList(){
+  $('ltitle').textContent=examTitle(X);const rows=ranked(),sc=rows.filter(r=>r.score!=='ขาด').map(r=>+r.score),mx=maxScore();
+  $('l-max').textContent=mx;$('l-n').textContent=rows.length+(X.students?' / '+X.students:'');
+  $('l-avg').textContent=sc.length?'เฉลี่ย '+(sc.reduce((a,b)=>a+b,0)/sc.length).toFixed(1)+' · สูงสุด '+Math.max(...sc)+' · ต่ำสุด '+Math.min(...sc):'';
+  const mode=$('sort').value,num=w=>parseFloat(w)||0;
+  rows.sort(mode==='no'?(a,b)=>num(a.who)-num(b.who)||a.who.localeCompare(b.who):mode==='lo'?(a,b)=>(a.rank?+a.score:-1)-(b.rank?+b.score:-1):(a,b)=>(a.rank||1e9)-(b.rank||1e9)||num(a.who)-num(b.who));
+  LIST=rows.map(r=>r.who);
+  $('results').replaceChildren(...(rows.length?rows.map(r=>{
+    const ab=r.score==='ขาด',c=counts(r),nm=(r.name||'').trim();
+    const ini=nm?nm.split(/\s+/).map(s=>s[0]).join('').slice(0,2):r.who;
+    const top=el('div',{className:'top'},el('span',{className:'av',textContent:ini}),
+      el('div',{className:'body'},el('div',{className:'t',textContent:nm||'ไม่ระบุชื่อ'}),el('div',{className:'mute',textContent:'เลขที่ '+r.who})),
+      ab?el('span',{className:'tag t-warn',textContent:'ขาดสอบ'}):el('span',{className:'rank'},icon('award'),String(r.rank)));
+    const line=el('div',{className:'rk'},el('span',{},icon('sum'),ab?'–':String(r.score)));
+    if(c)line.append(el('span',{className:'ok'},icon('ok'),String(c.ok)),el('span',{className:'no'},icon('no'),String(c.no)),el('span',{className:'bl'},icon('blank'),String(c.bl)));
+    const d=el('div',{className:'li col'},top,line);d.dataset.key=r.who;d.onclick=()=>openDetail(r.who);return d;})
+    :[el('div',{className:'li',style:'cursor:default'},el('span',{className:'mute',textContent:'ยังไม่มีผล กด เริ่มสแกน เพื่อเริ่ม'}))]));
+}
+$('sort').onchange=drawList;
+$('t-list').onclick=()=>{drawList();go('list');};
+$('t-key').onclick=()=>openForm(X);
+$('t-sheet').onclick=()=>{if(SHEET)window.open(SHEET,'_blank','noopener');};
+$('t-absent').onclick=()=>{$('absentbox2').hidden=!$('absentbox2').hidden;drawAbsent();};
+function drawAbsent(){
+  const ab=Object.keys(R).filter(w=>R[w].score==='ขาด').sort((a,b)=>a-b);
+  $('abs1').textContent=ab.length?'เลขที่ '+ab.join(', '):'ไม่มี';
+  if(X.students){const miss=[];for(let i=1;i<=X.students;i++)if(!isSaved(i))miss.push(i);$('abs2').textContent=miss.length?'เลขที่ '+miss.join(', '):'ครบทุกคนแล้ว';}
+  else $('abs2').textContent='ใส่ "จำนวนนักเรียน" ในตั้งค่าชุด แล้วแอปจะบอกเลขที่ที่ยังไม่ได้ตรวจ';
+}
+/* no scanning before the saved results are known: the next number and the overwrite warning depend on them */
+const needKey=()=>{if(X.state==='loading'){toast('กำลังโหลดผลเดิม รอสักครู่');return true;}if(X.state==='failed'){say('');loadResults();return true;}if(!maxScore()){toast('ชุดนี้ยังไม่มีเฉลย กด "เฉลย/แก้" ก่อน');return true;}return false;};
+$('snap').onclick=()=>{if(!needKey())$('f1').click();};
+$('pickmany').onclick=()=>{if(!needKey())$('f2').click();};
+$('opencam').onclick=()=>{if(!needKey())openCam();};
+
+/* ---------- reading a photo ---------- */
+const load=file=>new Promise((ok,no)=>{const url=URL.createObjectURL(file),im=new Image();
+  im.onload=()=>{const k=Math.min(1,1800/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
+    c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);ok(c);};
+  im.onerror=()=>{URL.revokeObjectURL(url);no(new Error('เปิดรูปนี้ไม่ได้'));};im.src=url;});
+const imgOf=o=>o.canvas?Promise.resolve(o.canvas):load(o.file);
+/* the straightened sheet is cut in two: the header strip with the name (shown here only), and the part with the bubbles */
+function cut(rc,cfg,y,h){const D=dims(cfg),c=el('canvas');c.width=D.W;c.height=h;c.getContext('2d').putImageData(new ImageData(rc,D.W,D.H),0,-y);return c;}
+const HEADH=cfg=>Math.round(600*12/layout(cfg).W);
+function headerOf(rc){const D=dims(S),a=cut(rc,S,Math.round(16.4*D.k),12*D.k),c=el('canvas');c.width=600;c.height=HEADH(S);c.getContext('2d').drawImage(a,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.8);}
+const blankSheet=r=>r.every(q=>q.blank);
+const MATCH=.7;     // share of printed bubbles found where this layout expects them; lower = another kind of sheet
+const lowWhy=w=>w==='form'?'กระดาษนี้ไม่ตรงกับแบบของชุดนี้':w==='cut'?'ภาพขาดขอบ เห็นกระดาษไม่ครบแผ่น':'หาจุดดำบนกระดาษไม่ครบ ถ่ายให้เห็นทั้งแผ่นและไม่มีเงาทับ';
+const BASEW=560;
+function makeBase(rc,rs){
+  const D=dims(S),k=BASEW/D.W,c=el('canvas');c.width=BASEW;c.height=Math.round(D.h*k);c.getContext('2d').drawImage(cut(rc,S,D.y0,D.h),0,0,c.width,c.height);
+  return {c,k,cells:rs.map(q=>q.cells.map(x=>({x:x.x*k,y:x.y*k,w:x.w*k,h:x.h*k})))};
+}
+function drawCardImg(cv,o){
+  const B=o.base,g=cv.getContext('2d');cv.width=B.c.width;cv.height=B.c.height;g.drawImage(B.c,0,0);
+  B.cells.forEach((cs,i)=>{const a=o.ans[i],key=S.key[i],f=o.flags[i];
+    cs.forEach((x,k)=>{
+      if(a===k){g.fillStyle=key===k?'rgba(30,170,90,.45)':'rgba(230,50,40,.45)';g.fillRect(x.x,x.y,x.w,x.h);}
+      if(key===k&&a!==k&&!o.absent){g.strokeStyle='#0a9d4f';g.lineWidth=2.5;g.strokeRect(x.x+2,x.y+2,x.w-4,x.h-4);}});
+    const l=cs[0],r=cs[cs.length-1];
+    if(f){g.strokeStyle='#f08c00';g.lineWidth=3;g.strokeRect(l.x,l.y+1,r.x+r.w-l.x,l.h-2);}
+    else if(a<0&&!o.absent){g.setLineDash([5,4]);g.strokeStyle='#8a8a8a';g.lineWidth=2;g.strokeRect(l.x+1,l.y+2,r.x+r.w-l.x-2,l.h-4);g.setLineDash([]);}
   });
-  const bar = () => { if (dockEl) dockEl.remove(); if (S.fail) dock(btn('เอาแผ่นนี้ออก', drop, 'pri')); else if (SI < 0) { if (S.ans !== S.saved) dock(btn('บันทึกที่แก้', save, 'pri')); } else dock(twice('ทิ้ง', 'ยืนยันทิ้ง', drop), btn(need(S) ? 'เหลือให้ดู ' + need(S) + ' ข้อ' : 'บันทึกเลขที่ ' + (Number(S.no) || '?'), save, 'pri', !!need(S) || !!S.conflict)); };
-  const drop = async () => { BATCH.splice(BATCH.indexOf(S), 1); keep(); show(exam); };
-  if (S.fail) { page('อ่านไม่ได้', '', leave, h('div', { cls: 'note' }, S.fail)); bar(); return; }
-  page(SI < 0 ? 'เลขที่ ' + S.no : 'ตรวจดูก่อนบันทึก', X.subject, leave,
-    S.conflict && h('div', { cls: 'note' }, 'เลขที่ ' + Number(S.no) + ' มีผลอยู่แล้ว ได้ ' + fmt(S.conflict.score) + ' แผ่นนี้ได้ ' + fmt(scoreOf(S.ans, X.key, X.pts)) + ' ถ้าเลขที่ผิดให้แก้ด้านล่าง หรือ', h('p', { style: 'margin-bottom:0' }, btn('ใช้แผ่นนี้แทนผลเดิม', ev => { S.over = S.conflict.ans; S.conflict = null; keep(); bar(); save(ev); }))),
-    h('div', { cls: 'card r' }, SI >= 0 && h('label', { cls: 'fix' }, h('span', { cls: 'mute' }, 'เลขที่'), no), h('div', {}, h('span', { cls: 'mute' }, 'คะแนน'), sc)), st,
-    h('p', { cls: 'mute' }, 'วงเขียวคือถูก วงแดงคือผิด วงประคือเฉลย แตะข้อไหนก็ได้เพื่อแก้' + (SI >= 0 && !S.img ? ' รูปของแผ่นนี้หายไปตอนปิดหน้า ถ้าไม่แน่ใจให้ทิ้งแล้วถ่ายใหม่' : '')), h('div', { cls: 'card' }, c), pickBox,
-    SI < 0 && twice('ลบผลของเลขที่นี้', 'แตะอีกครั้งเพื่อยืนยันลบ', async () => { await api('remove', { id: X.id, no: S.no }); await refresh(); show(exam); toast('ลบแล้ว'); }, 'danger'));
-  im.onload = paint; if (S.img) im.src = S.img; paint(); choose(); status(); bar();
+  if(!o.saved)drawGrid(g,B.cells,1.2);
+  if(o.absent){g.fillStyle='rgba(255,255,255,.55)';g.fillRect(0,0,cv.width,cv.height);g.fillStyle='#b86e00';g.font='bold 44px system-ui';g.textAlign='center';g.fillText('ขาดสอบ',cv.width/2,cv.height/2);}
+}
+/* the number comes from the sheet; guess = the number to suggest when none was filled in */
+function processCanvas(im,guess,src){
+  const d=im.getContext('2d').getImageData(0,0,im.width,im.height).data,r=detect(d,im.width,im.height,S),rc=warp(d,im.width,im.height,r.corners,S),rs=read(rc,S);
+  const why=r.score<.6?r.why:rs.match<MATCH?'form':'',who=why?'':rs.noBlank?String(guess):rs.no;
+  return Object.assign({who,whoSrc:why?'':rs.noBlank?'guess':rs.noFlag?'bad':'',corners:r.corners,low:!!why,why,ans:rs.map(q=>why?-1:q.ans),flags:rs.map(q=>why?'':q.flag),name:nameOf(who),nameAuto:true,
+    absent:!why&&blankSheet(rs),head:why?'':headerOf(rc),base:makeBase(rc,rs)},src);
+}
+/* why the teacher should look at the number before saving */
+const whoWarn=o=>o.low?'':o.whoSrc==='guess'?'ไม่ได้ฝนเลขที่ ใส่ให้ตามลำดับ ตรวจดูก่อน':o.whoSrc==='bad'?(o.who?'เลขที่ฝนไม่ชัด ตรวจดูก่อน':'อ่านเลขที่ไม่ได้ ใส่เอง'):X.students&&+o.who>X.students?'เลขที่เกินจำนวนนักเรียน ('+X.students+' คน)':'';
+async function processFile(file,who){const im=await load(file);await pause();return processCanvas(im,who,{file});}
+function marksOf(o){let right=0,max=0;for(let i=0;i<S.n;i++)if(S.key[i]!=null){max++;if(o.ans[i]===S.key[i])right++;}return {right,max};}
+const warnN=o=>o.absent?0:o.flags.slice(0,S.n).filter(Boolean).length;
+function hitCell(cv,e,rs){
+  const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*cv.width/r.width,y=(e.clientY-r.top)*cv.height/r.height;
+  for(let i=0;i<rs.length;i++)for(let k=0;k<rs[i].cells.length;k++){const c=rs[i].cells[k];if(x>=c.x-2&&x<=c.x+c.w+2&&y>=c.y-2&&y<=c.y+c.h+2)return [i,k];}
+  return null;
 }
 
-/* ---------- กระดาษตัวอย่างที่ฝนแล้ว (เฉพาะหน้าลองใช้) ---------- */
-async function sampleScan() {
-  const L = layout(X), k = 1500 / L.H;
-  for (let s = 1; s <= 4; s++) {
-    $('prog').textContent = 'กำลังอ่าน ' + s + ' จาก 4'; await pause();
-    const p = document.createElement('canvas'); p.width = L.W * k; p.height = L.H * k; const g = p.getContext('2d'); g.fillStyle = '#f7f6f2'; g.fillRect(0, 0, p.width, p.height); drawSheet(g, X, headOf(X), 0, 0, k, logoImg);
-    const fill = b => { for (let i = 0; i < 26; i++) { g.strokeStyle = 'rgba(60,60,66,' + (.55 + Math.random() * .3) + ')'; g.lineWidth = .32 * k; const y = (i / 25 * 2 - 1) * L.r * .88, w = Math.sqrt(Math.max(0, 1 - (y / L.r) ** 2)) * L.r * .95; g.beginPath(); g.moveTo((b.x - w) * k, (b.y + y) * k); g.lineTo((b.x + w) * k, (b.y + y + .15) * k); g.stroke(); } };
-    String(s).padStart(X.digits, '0').slice(-X.digits).split('').forEach((d, i) => fill(L.id[i][d]));
-    L.q.forEach((r, i) => { const v = /\d/.test(X.key[i]) && Math.random() < .5 + s * .1 ? Number(X.key[i]) : Math.floor(Math.random() * X.ch); fill(r[v]); if (s === 3 && i === Math.min(6, X.n - 1)) fill(r[(v + 1) % X.ch]); });
-    const c = document.createElement('canvas'); c.width = Math.round(p.width * 1.25); c.height = Math.round(p.height * 1.2); const q = c.getContext('2d', { willReadFrequently: true }); q.fillStyle = '#8a6f55'; q.fillRect(0, 0, c.width, c.height); q.translate(c.width / 2, c.height / 2); q.rotate((Math.random() - .5) * .14); q.drawImage(p, -p.width / 2, -p.height / 2);
-    BATCH.push(readCanvas(c)); keep();
+/* ---------- one photo ---------- */
+$('f1').onchange=async()=>{
+  const f=$('f1').files[0];$('f1').value='';if(!f||busy)return;busy=true;say('กำลังอ่านกระดาษ…');
+  try{const o=await processFile(f,nextNo(lastWho));say('');await openEdit(o,'one');}catch(e){say('อ่านรูปไม่สำเร็จ ลองถ่ายใหม่ ('+e.message+')');}
+  busy=false;
+};
+
+/* ---------- many photos ---------- */
+let batch=[],batchRun=0,saving=false,cardNo=0,lastCard=null;
+$('f2').onchange=async()=>{
+  const files=[...$('f2').files];$('f2').value='';if(!files.length||busy)return;
+  busy=true;batch=[];const run=++batchRun;$('btitle').textContent=examTitle(X);$('start').value=nextNo(0);go('batch');
+  for(let i=0;i<files.length;i++){
+    say('กำลังอ่านแผ่นที่ '+(i+1)+' / '+files.length+'…');
+    let o;try{o=await processFile(files[i],'');}catch(e){o={file:files[i],who:'',error:true,ans:[],flags:[],corners:[]};}
+    if(run!==batchRun)break;      // left the page
+    batch.push(o);renumber();drawBatch();
   }
-  show(exam); toast('อ่านครบ 4 แผ่น แผ่นที่ 3 ฝนเกินหนึ่งวงไว้ให้ลองแก้');
+  busy=false;say('');drawBatch();dock();
+};
+/* sheets without a filled-in number follow the sheet before them */
+function renumber(){let p=(parseInt($('start').value)||1)-1;batch.forEach(x=>{if(x.whoSrc==='guess'&&!x.saved){x.who=nextNo(p);if(x.nameAuto)x.name=nameOf(x.who);}p=Number(x.who)||p;});}
+$('start').oninput=()=>{if(parseInt($('start').value)>=0){renumber();drawBatch();}};
+function drawBatch(){
+  $('items').replaceChildren(...batch.map(o=>{
+    const d=el('div',{className:'card'});d.dataset.key=o.id||(o.id='c'+(++cardNo));const add=(t,p)=>{const e=el(t,p);d.append(e);return e;};
+    if(o.head)add('img',{src:o.head,alt:'',width:600,height:HEADH(S),style:'width:100%;height:auto;border-radius:8px'});   // known size: nothing below moves while it loads
+    const r=add('div',{className:'row'});r.style.marginTop='8px';
+    const w=el('input',{type:'text',className:'num',value:o.who,disabled:!!o.saved,inputMode:'numeric'});w.setAttribute('aria-label','เลขที่');
+    const nm=el('input',{type:'text',placeholder:'ชื่อ (ไม่ใส่ก็ได้)',value:o.name||'',disabled:!!o.saved,autocomplete:'off'});nm.setAttribute('aria-label','ชื่อ');
+    nm.oninput=()=>{o.name=nm.value;o.nameAuto=!nm.value;};
+    w.oninput=()=>{o.who=w.value;o.whoSrc='';retag();if(o.nameAuto){o.name=nameOf(o.who);nm.value=o.name;}};
+    const t=o.error?null:marksOf(o);
+    const st=el('b',{textContent:o.error||o.low?'อ่านไม่ได้':o.absent?'ขาด':t.right+'/'+t.max,style:'flex:1;text-align:right;font-size:22px'});
+    r.append(w,st);const r2=add('div');r2.style.marginTop='6px';r2.append(nm);
+    const tags=add('div');tags.style.margin='6px 0';
+    const tag=(c,x)=>{tags.append(el('span',{className:'tag '+c,textContent:x}),' ');};
+    const retag=()=>{tags.replaceChildren();if(o.saved)tag('t-ok','บันทึกแล้ว ✓');else if(o.error)tag('t-bad','รูปนี้อ่านไม่ได้');else if(o.low)tag('t-warn',lowWhy(o.why)+' กด เปิดเต็มจอ เพื่อปรับมุม หรือทิ้งแล้วถ่ายใหม่');
+      else if(o.absent)tag('t-warn','ขาดสอบ (กระดาษเปล่า)');else if(warnN(o))tag('t-warn','ควรตรวจดู '+warnN(o)+' ข้อ');
+      if(!o.saved&&!o.error&&whoWarn(o))tag('t-warn',whoWarn(o));
+      if(!o.saved&&!o.error&&isSaved(o.who))tag('t-bad','เลขที่นี้ตรวจแล้ว จะบันทึกทับ');};retag();
+    if(o.base&&!o.error){
+      const cv=add('canvas');cv.style.cursor='pointer';drawCardImg(cv,o);
+      if(!o.saved&&!o.low)cv.onclick=e=>{const h=hitCell(cv,e,o.base.cells.map(cells=>({cells})));if(!h)return;const [i,k]=h;
+        o.ans[i]=o.ans[i]===k?-1:k;o.flags[i]='';o.absent=false;const t2=marksOf(o);st.textContent=t2.right+'/'+t2.max;drawCardImg(cv,o);flashCell(cv,o.base.cells[i][k],4,()=>drawCardImg(cv,o));retag();
+        toast('เลขที่ '+o.who+' ข้อ '+(i+1)+(o.ans[i]<0?' = ไม่ตอบ':' = '+TH[k])+(S.key[i]==null?'':o.ans[i]===S.key[i]?' ✓':' ✗'));dock();};
+    }
+    if(!o.saved){const rr=add('div',{className:'row'});rr.style.marginTop='8px';
+      const see=el('button',{textContent:'เปิดเต็มจอ / ปรับมุม',disabled:!!o.error||busy});see.onclick=()=>openEdit(o,'many').catch(e=>say(e.message));
+      const del=el('button',{textContent:'ทิ้ง',disabled:busy});del.onclick=()=>{batch=batch.filter(x=>x!==o);drawBatch();dock();};rr.append(see,del);}
+    return d;}));
 }
 
-/* ---------- เริ่ม ---------- */
-(async () => {
-  try { await Promise.all([document.fonts.load('400 20px Sheet', 'กA1'), document.fonts.load('700 20px Sheet', 'กA1')]); } catch (e) { }
-  if (LOGO) { const im = new Image(); im.src = LOGO; try { await im.decode(); logoImg = im; } catch (e) { } }
-  if (!PIN || !DEMO && !SID) return login('');
-  app.replaceChildren(h('p', { cls: 'mute', style: 'padding:40px 0;text-align:center' }, 'กำลังโหลด…'));
-  try { start(await api('init')); } catch (e) { if (PIN) page('เปิดไม่สำเร็จ', '', null, h('div', { cls: 'note' }, e.message), btn('ลองใหม่', () => location.reload(), 'pri')); }
-})();
-/* ติดตั้งเป็นแอป: Apple ใช้ที่อยู่หน้าเว็บ (มีรหัสชีต) ระบบอื่นใช้ manifest */
-if (!DEMO && !APPLE) document.head.append(h('link', { rel: 'manifest', href: 'manifest.json' }));
-if (!DEMO && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });
+/* ---------- editor ---------- */
+let it=null,img=null,corners=null,rect=null,res=null,ans=[];
+async function openEdit(o,from){
+  it=o;it.from=from;lastCard=o;img=await imgOf(o);const d=img.getContext('2d').getImageData(0,0,img.width,img.height).data;
+  corners=o.corners.map(p=>p.slice());corners.curve=o.corners.curve;rect=warp(d,img.width,img.height,corners,S);res=read(rect,S);
+  ans=res.map((q,i)=>i<o.ans.length?o.ans[i]:q.ans);res.forEach((q,i)=>{if(i<o.flags.length)q.flag=o.flags[i];});
+  $('edtitle').textContent=examTitle(X);$('nm').value=o.name||'';$('head').src=o.head||'';$('head').hidden=!o.head;$('who').value=o.who;$('adjust').hidden=!o.low;lowMsg();if(o.low)drawPhoto();
+  armed='';go('edit');paintEdit();
 }
+const lowMsg=()=>{$('adjmsg').hidden=!it.low;$('adjmsg').textContent=it.low?lowWhy(it.why)+' ปรับมุมหรือถ่ายใหม่ก่อน จึงจะบันทึกได้':'';};
+/* faint grid where the app reads each box, so taps can be checked against the printed lines */
+const GRID='rgba(30,136,229,.5)';
+function drawGrid(g,cellsList,lw){g.save();g.strokeStyle=GRID;g.lineWidth=lw;cellsList.forEach(cs=>cs.forEach(x=>g.strokeRect(x.x,x.y,x.w,x.h)));g.restore();}
+function flashCell(cv,cell,lw,redraw){const g=cv.getContext('2d');g.save();g.strokeStyle='#1e88e5';g.lineWidth=lw;g.strokeRect(cell.x-lw/2,cell.y-lw/2,cell.w+lw,cell.h+lw);g.restore();
+  clearTimeout(cv._fl);cv._fl=setTimeout(redraw,550);}
+function paint(c,rect,res,ans,key,showKey,grid,cfg=S){
+  const D=dims(cfg);c.width=D.W;c.height=D.h;const g=c.getContext('2d');g.putImageData(new ImageData(rect,D.W,D.H),0,-D.y0);
+  res.forEach((q,i)=>{q.cells.forEach((x,k)=>{
+    if(ans[i]===k||(ans[i]<0&&q.marked.includes(k))){g.fillStyle=key[i]===k&&ans[i]===k?'rgba(30,170,90,.4)':'rgba(230,50,40,.4)';g.fillRect(x.x,x.y,x.w,x.h);}
+    if(showKey&&key[i]===k&&ans[i]!==k){g.strokeStyle='#0a9d4f';g.lineWidth=4;g.strokeRect(x.x+3,x.y+3,x.w-6,x.h-6);}});
+    if(q.flag){const a=q.cells[0],b=q.cells[q.cells.length-1];g.strokeStyle='#f08c00';g.lineWidth=4;g.strokeRect(a.x,a.y+1,b.x+b.w-a.x,a.h-2);}
+    else if(ans[i]<0&&showKey){const a=q.cells[0],b=q.cells[q.cells.length-1];g.setLineDash([8,6]);g.strokeStyle='#8a8a8a';g.lineWidth=3;g.strokeRect(a.x+2,a.y+3,b.x+b.w-a.x-4,a.h-6);g.setLineDash([]);}});
+  if(grid)drawGrid(g,res.map(q=>q.cells),2);}
+function paintEdit(){
+  if(!it)return;                          // left the page while a tapped box was still lit
+  const ab=it.absent,ww=whoWarn(it);$('whomsg').hidden=!ww;$('whomsg').textContent=ww;$('absentbox').hidden=!ab;$('scorebox').hidden=ab;
+  $('toggleAbsent').textContent=ab?'ไม่ใช่ขาดสอบ — ให้ตรวจเป็นกระดาษคำตอบ':'ทำเป็นขาดสอบ';
+  if(!ab){
+    let right=0,max=0;for(let i=0;i<S.n;i++)if(S.key[i]!=null){max++;if(ans[i]===S.key[i])right++;}
+    const nf=res.filter(q=>q.flag).length,nb=ans.slice(0,S.n).filter(a=>a<0).length;
+    $('score').textContent=right+' / '+max;$('sum').textContent=(nf?'ควรตรวจดู '+nf+' ข้อ':'ตรวจเสร็จ')+(nb?' · ไม่ได้ตอบ '+nb+' ข้อ':'');
+    paint($('view'),rect,res,ans,S.key,true,true);$('flagbox').hidden=!nf;
+    $('flagq').replaceChildren(...res.map((q,i)=>q.flag?qRow(i,k=>(ans[i]===k?'on':'')+(S.key[i]===k?' key':''),k=>{ans[i]=ans[i]===k?-1:k;q.flag='';paintEdit();}):null).filter(Boolean));
+  }
+  dock();
+}
+$('view').onclick=e=>{if(!res)return;const h=hitCell($('view'),e,res);if(!h)return;const [i,k]=h;
+  ans[i]=ans[i]===k?-1:k;res[i].flag='';paintEdit();flashCell($('view'),res[i].cells[k],7,paintEdit);toast('ข้อ '+(i+1)+(ans[i]<0?' = ไม่ตอบ':' = '+TH[k])+(S.key[i]==null?'':ans[i]===S.key[i]?' ✓':' ✗'));};
+$('who').oninput=()=>{it.who=$('who').value;it.whoSrc='';$('whomsg').hidden=!whoWarn(it);$('whomsg').textContent=whoWarn(it);if(it.nameAuto){it.name=nameOf(it.who);$('nm').value=it.name;}armed='';dock();};
+$('nm').oninput=()=>{it.name=$('nm').value;it.nameAuto=!it.name;};
+$('toggleAbsent').onclick=()=>{it.absent=!it.absent;it.low=!it.absent&&res.match<MATCH;it.why='form';lowMsg();$('adjust').hidden=!it.low;if(it.low)drawPhoto();paintEdit();};
+function keepEdit(){it.ans=ans.slice();it.flags=res.map(q=>q.flag);it.corners=corners;it.who=$('who').value.trim();it.name=$('nm').value.trim();it.head=it.low?'':headerOf(rect);it.base=makeBase(rect,res);}
+function drawPhoto(){const c=$('photo');if(c.width!==img.width||c.height!==img.height){c.width=img.width;c.height=img.height;}
+  const g=c.getContext('2d'),u=img.width/390;g.drawImage(img,0,0);drawFrame(g,u);
+  corners.forEach((p,i)=>{g.beginPath();g.arc(p[0],p[1],(i===drag?13:10)*u,0,7);g.fillStyle=i===drag?'rgba(255,45,45,.12)':'rgba(255,45,45,.3)';g.fill();g.lineWidth=2.5*u;g.stroke();});}  // rings: the corner itself stays visible
+function drawFrame(g,u){g.strokeStyle='#ff2d2d';g.lineWidth=1.6*u;g.beginPath();corners.forEach((p,i)=>i?g.lineTo(...p):g.moveTo(...p));g.closePath();g.stroke();}
+/* magnifier while dragging, on the side of the screen away from the finger */
+function drawLoupe(e){
+  const c=$('loupe'),g=c.getContext('2d'),p=corners[drag],shown=$('photo').getBoundingClientRect().width,z=2.6*(c.width/150)*shown/img.width;
+  c.style.left=e.clientX>innerWidth/2?'14px':(innerWidth-164)+'px';c.style.top=e.clientY>innerHeight*.45?'calc(14px + env(safe-area-inset-top))':(innerHeight-164-$('dock').offsetHeight)+'px';c.hidden=false;
+  g.setTransform(1,0,0,1,0,0);g.fillStyle='#777';g.fillRect(0,0,c.width,c.height);
+  g.setTransform(z,0,0,z,c.width/2-p[0]*z,c.height/2-p[1]*z);g.drawImage(img,0,0);drawFrame(g,1.5/z*3/1.6);
+  g.setTransform(1,0,0,1,c.width/2,c.height/2);for(const [col,w] of [['#fff',7],['#1565c0',3]]){g.strokeStyle=col;g.lineWidth=w;g.beginPath();for(const [x,y] of [[1,0],[-1,0],[0,1],[0,-1]]){g.moveTo(x*14,y*14);g.lineTo(x*60,y*60);}g.stroke();}
+}
+/* the nearest corner follows the finger's movement; it never jumps under the finger */
+let drag=-1,dragId=null,grab=[0,0];const pos=e=>{const r=$('photo').getBoundingClientRect();return [(e.clientX-r.left)*img.width/r.width,(e.clientY-r.top)*img.height/r.height];};
+$('photo').onpointerdown=e=>{if(drag>=0)return;const p=pos(e);let m=1e9;corners.forEach((c,i)=>{const d=Math.hypot(c[0]-p[0],c[1]-p[1]);if(d<m){m=d;drag=i;}});
+  dragId=e.pointerId;grab=[corners[drag][0]-p[0],corners[drag][1]-p[1]];try{$('photo').setPointerCapture(e.pointerId);}catch(x){}drawPhoto();drawLoupe(e);};
+$('photo').onpointermove=e=>{if(drag<0||e.pointerId!==dragId)return;const p=pos(e),lim=(v,n)=>Math.min(n,Math.max(0,v));corners.curve=null;corners[drag]=[lim(p[0]+grab[0],img.width),lim(p[1]+grab[1],img.height)];drawPhoto();drawLoupe(e);};
+$('photo').onpointerup=$('photo').onpointercancel=e=>{if(e.pointerId!==dragId)return;drag=-1;dragId=null;$('loupe').hidden=true;drawPhoto();};
+$('fix').onclick=()=>{$('adjust').hidden=!$('adjust').hidden;if(!$('adjust').hidden)drawPhoto();};
+function reread(){const d=img.getContext('2d').getImageData(0,0,img.width,img.height).data;rect=warp(d,img.width,img.height,corners,S);res=read(rect,S);it.low=res.match<MATCH;it.why='form';
+  ans=res.map(q=>it.low?-1:q.ans);if(it.low)res.forEach(q=>{q.flag='';});it.absent=false;
+  if(!it.low&&!$('who').value.trim()){it.who=numberOf(res);it.whoSrc=res.noBlank?'guess':res.noFlag?'bad':'';$('who').value=it.who;if(it.nameAuto){it.name=nameOf(it.who);$('nm').value=it.name;}}
+  lowMsg();}
+const numberOf=r=>r.noBlank?nextNo(lastWho):r.no;
+$('again').onclick=()=>{reread();$('adjust').hidden=!it.low;if(it.low)drawPhoto();paintEdit();if(!it.low)$('view').scrollIntoView({block:'center'});};
+$('rot').onclick=()=>{const c=el('canvas');c.width=img.height;c.height=img.width;const g=c.getContext('2d');g.translate(c.width,0);g.rotate(Math.PI/2);g.drawImage(img,0,0);img=c;it.canvas=c;
+  const r=detect(g.getImageData(0,0,c.width,c.height).data,c.width,c.height,S);corners=r.corners;reread();drawPhoto();paintEdit();};
+
+/* ---------- saving ---------- */
+function sheetImage(rc,rs,as){const c=el('canvas');paint(c,rc,rs,as,S.key,false);const o=el('canvas'),k=Math.min(1,420/c.width);
+  o.width=Math.round(c.width*k);o.height=Math.round(c.height*k);o.getContext('2d').drawImage(c,0,0,o.width,o.height);return o.toDataURL('image/jpeg',.5);}
+function sendItem(o,rc,rs,as,clearName){
+  const who=String(o.who).trim(),nm=String(o.name||'').trim();
+  const op={op:'save',exam:X.id,who,name:nm};let score;
+  if(o.absent){op.absent=true;score='ขาด';}
+  else{op.ans=keyStr(as,S.n);score=0;for(let i=0;i<S.n;i++)if(S.key[i]!=null&&as[i]===S.key[i])score++;if(saveImg&&rc)op.img=sheetImage(rc,rs,as);}
+  if(clearName&&!nm)op.clearName=true;
+  const prev=R[who];enqueue(op,prev);R[who]={name:nm||(!op.clearName&&prev&&prev.name)||'',score,ans:o.absent?null:op.ans,img:prev?prev.img:''};
+  lastWho=Number(who)||lastWho;return {who,score,prev,now:R[who]};
+}
+function undoSave(ex,s){return()=>{
+  const id=ex.id,here=X&&X.id===id,p=s.prev;
+  if(p&&!p.ans&&p.score!=='ขาด'){toast('ย้อนกลับไม่ได้ (ผลเดิมไม่มีคำตอบรายข้อ)');return;}
+  const now=here?R[s.who]:s.now;
+  if(p){enqueue({op:'save',exam:id,who:s.who,name:p.name,ans:p.ans||undefined,absent:p.score==='ขาด'},now);if(here)R[s.who]=p;}
+  else{enqueue({op:'del',exam:id,who:s.who},now);if(here)delete R[s.who];}
+  redraw();toast('ย้อนกลับแล้ว');};}
+let armed='';
+function saveCurrent(){
+  keepEdit();const who=it.who;
+  if(it.low){toast(lowWhy(it.why)+' ปรับมุมหรือถ่ายใหม่ก่อน');return;}
+  if(!who){$('who').focus();toast('กรอกเลขที่ก่อน');return;}
+  if(!validWho(who)){$('who').focus();toast(WHO_MSG);return;}
+  if(isSaved(who)&&armed!==who){armed=who;dock();toast('เลขที่ '+who+' ตรวจแล้ว ('+R[who].score+') แตะ "บันทึกทับ" อีกครั้ง');return;}
+  armed='';const s=sendItem(it,rect,res,ans),from=it.from;it.saved=true;it=null;
+  toast('บันทึกเลขที่ '+s.who+' = '+s.score,undoSave(X,s));
+  if(from==='cam'){camResume();return;}
+  back();
+}
+async function saveAll(){
+  const ready=batch.filter(x=>!x.saved&&!x.error&&!x.low),names=ready.map(x=>String(x.who).trim());
+  const wrong=(i,t)=>{showPlace('items',ready[i].id);toast(t);};
+  const dupAt=names.findIndex((x,i)=>!x||names.indexOf(x)<i);if(dupAt>=0){wrong(dupAt,names[dupAt]?'เลขที่ '+names[dupAt]+' ซ้ำกับอีกแผ่น แก้ก่อนบันทึก':'แผ่นนี้ยังไม่มีเลขที่');return;}
+  const badAt=names.findIndex(x=>!validWho(x));if(badAt>=0){wrong(badAt,WHO_MSG);return;}
+  const warn=ready.filter(x=>warnN(x)||whoWarn(x)).length,dup=ready.filter(x=>isSaved(x.who)).length;
+  if((warn||dup)&&armed!=='all'){armed='all';dock();toast((warn?warn+' แผ่นยังมีคำเตือน ':'')+(dup?'ทับของเดิม '+dup+' เลขที่ ':'')+'· แตะ "ยืนยันบันทึก" อีกครั้ง');return;}
+  armed='';busy=saving=true;dock();let n=0;const ex=X;
+  for(const o of ready){
+    if(X!==ex)break;      // never save into another exam
+    if(saveImg&&!o.absent)say('กำลังเตรียมรูปแผ่นที่ '+(n+1)+' / '+ready.length+'…');
+    try{
+      if(o.absent||!saveImg)sendItem(o,null,null,o.ans);
+      else{const im=await imgOf(o),d=im.getContext('2d').getImageData(0,0,im.width,im.height).data,rc=warp(d,im.width,im.height,o.corners,S),rs=read(rc,S);rs.forEach((q,i)=>{if(i<o.flags.length)q.flag=o.flags[i];});if(X!==ex)break;sendItem(o,rc,rs,o.ans);await pause();}
+      o.saved=true;n++;
+    }catch(e){o.err=e.message;}
+    drawBatch();
+  }
+  busy=saving=false;say('');const left=batch.filter(x=>!x.saved).length;
+  toast('บันทึกแล้ว '+n+' แผ่น'+(left?' · เหลือ '+left+' แผ่น':''));
+  if(!left){batch=[];back();}else dock();
+}
+
+/* ---------- saved student ---------- */
+let D=null;
+function openDetail(who,push=true){
+  const r=R[who];D={who,name:r.name||'',ans:r.ans?r.ans.split('').map(c=>c==='-'?-1:+c):null,absent:r.score==='ขาด',dirty:false};
+  $('dtitle').textContent='เลขที่ '+who;$('dname').value=D.name;
+  $('dimgbox').hidden=!r.img;$('dimgnote').textContent='รูปตอนบันทึก (สีตามเฉลยตอนนั้น)';if(r.img)$('dimg').src='https://lh3.googleusercontent.com/d/'+encodeURIComponent(r.img);
+  $('dimg').onerror=()=>{$('dimgnote').textContent='โหลดรูปไม่ได้ (ลิงก์รูปอาจไม่ได้แชร์)';};
+  armedDetailDel=false;$('ddelmsg').hidden=true;drawDetail();
+  const i=LIST.indexOf(who);$('dpage').textContent=LIST.length?'คนที่ '+(i+1)+' จาก '+LIST.length:'';$('dprev').disabled=i<=0;$('dnext').disabled=i<0||i>=LIST.length-1;
+  if(push)go('detail');else{scrollTo(0,0);dock();}
+}
+function stepDetail(d){if(D&&D.dirty){toast('บันทึกหรือย้อนกลับก่อน');return;}const i=LIST.indexOf(D.who)+d;if(i>=0&&i<LIST.length)openDetail(LIST[i],false);}
+$('dprev').onclick=()=>stepDetail(-1);$('dnext').onclick=()=>stepDetail(1);
+function dScore(){if(D.absent)return 'ขาด';let s=0;for(let i=0;i<S.n;i++)if(S.key[i]!=null&&D.ans&&D.ans[i]===S.key[i])s++;return s;}
+function drawDetail(){
+  const mx=maxScore(),sc=dScore(),c=D.ans?counts({ans:D.ans.map(a=>a<0?'-':a)}):null,pc=v=>mx?Math.round(100*v/mx)+'':'–';
+  const rows=D.absent?[['สถานะ','ขาดสอบ','']]:c?[['ถูก',c.ok,pc(c.ok)],['ผิด',c.no,pc(c.no)],['ไม่ตอบ',c.bl,pc(c.bl)],['คะแนนรวม',sc+' / '+mx,pc(sc)]]:[['คะแนนรวม',sc+' / '+mx,pc(sc)]];
+  $('dtable').replaceChildren(...rows.map((r,i)=>el('tr',{className:i===rows.length-1?'tot':''},...r.map(x=>el('td',{textContent:String(x)})))));
+  $('dansbox').hidden=!D.ans;$('dnoans').hidden=!!D.ans||D.absent;
+  if(D.ans)$('dans').replaceChildren(...Array.from({length:S.n},(_,i)=>qRow(i,k=>(D.ans[i]===k?(S.key[i]===k?'on':'wrong'):'')+(S.key[i]===k?' key':''),k=>{D.ans[i]=D.ans[i]===k?-1:k;D.dirty=true;drawDetail();})));
+  dock();
+}
+$('dname').oninput=()=>{D.name=$('dname').value;D.dirty=true;dock();};
+let armedDetailDel=false;
+$('ddel').onclick=()=>{
+  if(!armedDetailDel){armedDetailDel=true;$('ddelmsg').hidden=false;return;}
+  const prev=R[D.who],w=D.who;enqueue({op:'del',exam:X.id,who:w},prev);delete R[w];D=null;
+  toast('ลบผลแล้ว',prev&&(prev.ans||prev.score==='ขาด')?undoSave(X,{who:w,prev}):null);back();
+};
+function saveDetail(){
+  const s=sendItem({who:D.who,name:D.name,absent:D.absent},null,null,D.ans||[],true);D.dirty=false;
+  toast('บันทึกเลขที่ '+s.who+' = '+s.score+(saveImg?' (รูปในชีตไม่เปลี่ยน)':''));drawDetail();
+}
+
+/* ---------- live camera ---------- */
+let stream=null,camTimer=null,camBusy=false,stable=0,lastQ=null,camPaused=false,needClear=false;
+async function openCam(){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){toast('เครื่องนี้เปิดกล้องในแอปไม่ได้ ใช้ "ถ่ายรูปทีละแผ่น" แทน');return;}
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1440}},audio:false});}
+  catch(e){toast('เปิดกล้องไม่ได้: อนุญาตกล้องให้แอปนี้ในการตั้งค่า หรือใช้ "ถ่ายรูปทีละแผ่น"');return;}
+  $('video').srcObject=stream;await $('video').play().catch(()=>{});
+  $('v-cam').hidden=false;syncHistory();$('camtitle').textContent=examTitle(X);camPaused=false;stable=0;lastQ=null;camNo();camAutoLabel();
+  clearInterval(camTimer);camTimer=setInterval(camTick,220);
+}
+function closeCam(){clearInterval(camTimer);camTimer=null;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$('v-cam').hidden=true;redraw();syncHistory();}
+function camNo(){$('camno').textContent=Object.keys(R).length+' แผ่น';}
+function camAutoLabel(){$('camauto').textContent='อัตโนมัติ: '+(autoShot?'เปิด':'ปิด');}
+$('camauto').onclick=()=>{autoShot=!autoShot;LS.set('auto',autoShot?'1':'0');camAutoLabel();};
+$('camclose').onclick=closeCam;
+const small=el('canvas');
+function camTick(){
+  const v=$('video');if(camPaused||camBusy||!v.videoWidth)return;
+  const k=Math.min(1,640/Math.max(v.videoWidth,v.videoHeight));small.width=Math.round(v.videoWidth*k);small.height=Math.round(v.videoHeight*k);
+  const g=small.getContext('2d',{willReadFrequently:true});g.drawImage(v,0,0,small.width,small.height);
+  const q=quick(g.getImageData(0,0,small.width,small.height).data,small.width,small.height,S);
+  let ok=false;
+  if(q){const p=q.quad,W2=small.width,H2=small.height,edge=Math.min(W2,H2)*.02;
+    const inside=p.every(([x,y])=>x>edge&&y>edge&&x<W2-edge&&y<H2-edge);
+    const sd=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+    ok=inside&&q.fill>.12;
+    if(ok&&lastQ){const mv=Math.max(...p.map((c,i)=>sd(c,lastQ[i])))/Math.max(W2,H2);stable=mv<.025?stable+1:0;}else stable=0;
+    lastQ=ok?p:null;}else{stable=0;lastQ=null;}
+  drawCamOverlay(ok?q.quad:null,k);
+  if(needClear&&!ok)needClear=false;    // the saved sheet has been taken away
+  $('shutter').classList.toggle('lock',ok&&stable>=2);
+  $('camhint').textContent=needClear?'เปลี่ยนเป็นแผ่นถัดไป (เอาแผ่นเดิมออกก่อน)':!q||!ok?'เล็งกล้องให้เห็นกระดาษคำตอบทั้งแผ่น':stable<3?'ถือนิ่ง ๆ…':autoShot?'กำลังถ่าย…':'กดปุ่มถ่ายได้เลย';
+  if(ok&&stable>=3&&autoShot&&!needClear)camShoot();
+}
+function drawCamOverlay(quad,k){
+  const c=$('camov'),v=$('video'),r=c.getBoundingClientRect();c.width=r.width;c.height=r.height;const g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);
+  if(!quad)return;
+  const s=Math.max(r.width/v.videoWidth,r.height/v.videoHeight),ox=(r.width-v.videoWidth*s)/2,oy=(r.height-v.videoHeight*s)/2;
+  g.strokeStyle=stable>=2?'#2fe08a':'#ffd34d';g.lineWidth=4;g.beginPath();
+  quad.forEach(([x,y],i)=>{const X2=ox+x/k*s,Y2=oy+y/k*s;i?g.lineTo(X2,Y2):g.moveTo(X2,Y2);});g.closePath();g.stroke();
+}
+$('shutter').onclick=()=>camShoot();
+async function camShoot(){
+  if(camBusy)return;camBusy=true;camPaused=true;$('camhint').textContent='กำลังอ่าน…';
+  const v=$('video'),k=Math.min(1,1800/Math.max(v.videoWidth,v.videoHeight)),c=el('canvas');c.width=Math.round(v.videoWidth*k);c.height=Math.round(v.videoHeight*k);
+  c.getContext('2d').drawImage(v,0,0,c.width,c.height);
+  try{navigator.vibrate&&navigator.vibrate(30);}catch(e){}
+  await pause();
+  try{
+    const o=processCanvas(c,nextNo(lastWho),{canvas:c});
+    if(o.low){$('camhint').textContent=lowWhy(o.why);stable=0;camBusy=false;setTimeout(()=>camPaused=false,1500);return;}
+    $('v-cam').hidden=true;camBusy=false;await openEdit(o,'cam');
+  }catch(e){$('camhint').textContent='อ่านไม่สำเร็จ ลองใหม่';camBusy=false;camPaused=false;}
+}
+function camResume(){if(!stream){back();return;}it=null;stack.pop();go('exam',false);$('v-cam').hidden=false;syncHistory();camNo();stable=0;lastQ=null;needClear=true;
+  setTimeout(()=>{camPaused=false;},400);}
+
+/* ---------- bottom bar ---------- */
+function dock(){
+  const d=$('dock'),b=$('dockbtns');b.replaceChildren();d.hidden=true;
+  const btn=(t,cls,f,dis)=>{const e=el('button',{textContent:t});if(cls)e.className=cls;e.onclick=f;e.disabled=!!dis;b.append(e);};
+  if(view==='edit'&&it){d.hidden=false;const w=($('who').value||'').trim();
+    if(it.from==='many'){btn('ย้อนกลับ','',()=>backFrom('edit'));btn('เสร็จ เลขที่ '+(w||'?'),'pri',()=>{if(!w){$('who').focus();toast('กรอกเลขที่ก่อน');return;}keepEdit();it=null;back();});}
+    else{btn(it.from==='cam'?'ถ่ายใหม่':'ทิ้ง','',()=>{const f=it.from;it=null;if(f==='cam')camResume();else back();});
+      btn(it.absent?'บันทึก “ขาด” เลขที่ '+(w||'?'):(armed&&armed===w?'บันทึกทับ':'บันทึก เลขที่ '+(w||'?'))+(it.from==='cam'?' แล้วถ่ายต่อ':''),'pri',saveCurrent);}
+  }else if(view==='batch'&&batch.length){d.hidden=false;
+    btn(armed==='all'?'ยืนยันบันทึก':'บันทึกทั้งหมด ('+batch.filter(x=>!x.saved&&!x.error&&!x.low).length+')','pri',saveAll,busy);
+  }else if(view==='paper'){d.hidden=false;F.id?btn(armedSave?'ยืนยัน บันทึกและคิดคะแนนใหม่':'บันทึกแบบกระดาษ','pri',saveForm):btn('ถัดไป: ใส่เฉลย','pri',()=>{if(!F.room.trim()&&!F.subject.trim()){toast('ใส่ห้องหรือวิชาก่อน');$('proom').focus();return;}openForm(null);});
+  }else if(view==='form'){d.hidden=false;btn(armedSave?'ยืนยัน บันทึกและคิดคะแนนใหม่':'บันทึกชุดข้อสอบ','pri',saveForm);
+  }else if(view==='detail'&&D&&D.dirty){d.hidden=false;btn('บันทึกที่แก้','pri',saveDetail);}
+}
+
+/* ---------- start ---------- */
+function start(d){needLogin=false;EXAMS=d.exams||[];SHEET=d.url||'';say('');drawHome();go('home',false);adoptQ().then(()=>{if(qFail.length||Q.length){toast('มีรายการค้างส่ง '+(Q.length+qFail.length)+' รายการ กำลังส่งต่อ');retryFailed();}});}
+qInfo();go('home',false);
+if(!CFG.url||!CFG.pin)showLogin('');
+else{say('กำลังโหลด…');api('getInit').then(start).catch(e=>{if(!['BAD_PIN','NO_PIN','LOCKED','NO_LOGIN'].includes(e.code))say('เปิดชีตไม่สำเร็จ: '+e.message);});}
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
-</body>
-</html>
+</body></html>
