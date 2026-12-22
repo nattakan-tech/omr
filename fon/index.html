@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>ตรวจแบบฝน</title>
+<meta name="theme-color" content="#2547a8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ตรวจแบบฝน">
+<meta name="referrer" content="no-referrer">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:Sheet;font-weight:400;src:url(fonts/sarabun-thai-400-normal.woff2) format('woff2');unicode-range:U+0E00-0E7F}
+@font-face{font-family:Sheet;font-weight:400;src:url(fonts/sarabun-latin-400-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+2013,U+2212}
+@font-face{font-family:Sheet;font-weight:700;src:url(fonts/sarabun-thai-700-normal.woff2) format('woff2');unicode-range:U+0E00-0E7F}
+@font-face{font-family:Sheet;font-weight:700;src:url(fonts/sarabun-latin-700-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+2013,U+2212}
+:root{color-scheme:light dark;--bg:light-dark(#eef1f6,#10131a);--card:light-dark(#fff,#1a1f29);--ink:light-dark(#151b2b,#eef1f7);--mute:light-dark(#566078,#a3adc2);--line:light-dark(#d5dbe7,#313a4b);--acc:light-dark(#2547a8,#8fb0ff);--fill:light-dark(#2547a8,#2f56c4);--tint:light-dark(#e4eafa,#222d4a);--ok:light-dark(#157347,#5fd39a);--okbg:light-dark(#dcf2e6,#17392a);--bad:light-dark(#b3261e,#ff9a91);--badbg:light-dark(#fbe1df,#46211f);--warn:light-dark(#875200,#f2bd62);--warnbg:light-dark(#ffefcf,#42330f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Sheet,"Noto Sans Thai",system-ui,sans-serif;overflow-x:clip}
+main{max-width:600px;margin:auto;padding:0 14px 120px}
+button,.btn{font:inherit;font-weight:700;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:10px 14px;min-height:48px;cursor:pointer;text-align:center;text-decoration:none;display:block;width:100%}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,a:focus-visible,input:focus-visible,label:focus-within{outline:3px solid var(--acc);outline-offset:2px}
+.pri{background:var(--fill);border-color:var(--fill);color:#fff}
+.txt{background:none;border:none;color:var(--acc);width:auto;padding:8px}
+.danger{color:var(--bad)}
+.bar{display:flex;align-items:center;gap:4px;padding:12px 0 10px;position:sticky;top:0;background:var(--bg);z-index:5}
+.bar h1{flex:1;font-size:24px;line-height:1.25;margin:0;overflow-wrap:anywhere}
+.bar h1 small{display:block;font-size:15px;font-weight:400;color:var(--mute)}
+.back{width:44px;flex:none;border:none;background:none;font-size:28px;line-height:1;padding:0;color:var(--acc)}
+.card{background:var(--card);border-radius:16px;padding:14px;margin:0 0 14px}
+h2{font-size:17px;margin:20px 2px 8px}
+.mute{color:var(--mute);font-size:15px}
+.r{display:flex;gap:10px;align-items:center}.r>*{flex:1}.r>.fix{flex:none;width:auto}
+.set{display:flex;align-items:center;gap:10px;justify-content:space-between;min-height:56px;border-top:1px solid var(--line);padding:6px 0}
+.set:first-child{border-top:none}.set>span:first-child{flex:1}
+.step{display:flex;align-items:center;gap:4px;flex:none}.step b{width:48px;text-align:center;font-size:20px;font-variant-numeric:tabular-nums}.step button{width:46px;min-height:44px;padding:0;font-size:22px}
+.seg{display:flex;gap:4px;background:var(--bg);border-radius:12px;padding:4px;flex:none}.seg button{border:none;background:none;min-height:44px;min-width:48px;width:auto;padding:4px 12px}.seg button.on{background:var(--fill);color:#fff}
+input[type=text],input[type=password],input[type=number]{font:inherit;font-size:17px;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:12px;min-height:48px;padding:8px 12px;width:100%}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips label{display:flex;align-items:center;min-height:44px;padding:4px 14px;border-radius:22px;border:1.5px solid var(--line);cursor:pointer}
+.chips input{position:absolute;opacity:0;pointer-events:none}.chips label:has(:checked){background:var(--tint);border-color:var(--acc);color:var(--acc);font-weight:700}
+canvas{display:block;width:100%;height:auto;border-radius:8px;background:#fff}
+.li{display:flex;gap:12px;align-items:center;width:100%;text-align:left;font-weight:400;border:none;border-top:1px solid var(--line);border-radius:0;background:none;padding:12px 2px}
+.li:first-child{border-top:none}.li .b{flex:1}.li b{font-size:18px;overflow-wrap:anywhere}.li small{display:block;color:var(--mute);font-size:15px}
+.no{flex:none;width:44px;font-weight:700;font-size:20px;font-variant-numeric:tabular-nums}
+.sc{flex:none;font-weight:700;font-size:20px;font-variant-numeric:tabular-nums}
+.tag{display:inline-block;border-radius:8px;padding:1px 9px;font-size:14px;font-weight:700;background:var(--warnbg);color:var(--warn);margin:2px 4px 0 0}.tag.bad{background:var(--badbg);color:var(--bad)}.tag.ok{background:var(--okbg);color:var(--ok)}
+.note{background:var(--warnbg);color:var(--warn);border-radius:12px;padding:10px 14px;margin:0 0 14px;font-size:16px}
+.big{font-size:44px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.q{display:flex;gap:6px;align-items:center;margin:6px 0}.q>b{width:34px;flex:none;text-align:right;padding-right:4px;font-variant-numeric:tabular-nums}.q button{flex:1;padding:4px;min-height:44px}.q button.on{background:var(--fill);border-color:var(--fill);color:#fff}
+.dock{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom));z-index:6}.dock>div{max-width:572px;margin:auto;display:flex;gap:10px}
+#toast{position:fixed;left:14px;right:14px;top:70px;max-width:560px;margin:auto;background:var(--ink);color:var(--bg);border-radius:12px;padding:12px 16px;z-index:9}
+#pick{position:sticky;bottom:84px;box-shadow:0 4px 22px #0004;border:1.5px solid var(--line);z-index:4}
+.file{position:relative}.file input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<div id="toast" role="status" hidden></div>
+<script src="engine.js"></script>
+<script>
+{
+const LOGO = 'logo-rn.png';
+const $ = id => document.getElementById(id), app = $('app');
+/* ---------- เครื่องมือสร้างหน้า (ใส่ข้อความเป็นข้อความเสมอ ไม่ใช่ HTML) ---------- */
+const h = (tag, p, ...kids) => { const e = document.createElement(tag); for (const k in p || {}) { if (k === 'on') e.onclick = p.on; else if (k === 'cls') e.className = p.cls; else if (k in e) e[k] = p[k]; else e.setAttribute(k, p[k]); } e.append(...kids.flat().filter(c => c != null && c !== false)); return e; };
+const btn = (t, on, cls, dis) => h('button', { on: on, cls: cls || '', disabled: !!dis, type: 'button' }, t);
+let toastT; const toast = t => { const e = $('toast'); e.textContent = t; e.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => e.hidden = true, 4000); };
+const LS = { get: k => { try { return JSON.parse(localStorage.getItem('fon.' + k)); } catch (e) { return null; } }, set: (k, v) => { try { v == null ? localStorage.removeItem('fon.' + k) : localStorage.setItem('fon.' + k, JSON.stringify(v)); return true; } catch (e) { return false; } } };
+const fmt = v => v == null ? '–' : String(Math.round(v * 100) / 100);
+const pause = () => new Promise(r => setTimeout(r, 30));
+
+/* ---------- ที่เก็บข้อมูล: ชีตผ่าน Apps Script หรือในเครื่อง (หน้าตัวอย่าง) ---------- */
+const DEMO = false;
+/* ลิงก์ชวน #s=<รหัส deployment> เติมที่อยู่ชีตให้ เพื่อนจึงใส่แค่ PIN  รหัสนี้ค้างไว้ในที่อยู่หน้าเว็บ
+   เพราะไอคอนบนหน้าจอโฮมของ iPhone ไม่เห็นข้อมูลที่ Safari เก็บไว้  PIN ไม่เคยอยู่ในลิงก์ */
+const APPLE = 'standalone' in navigator || /iPhone|iPad|iPod/.test(navigator.userAgent);
+const idOf = t => { const m = /(?:\/s\/|#s=)([\w-]{20,200})/.exec(String(t || '')); return m ? m[1] : ''; };
+let SID = DEMO ? '' : LS.get('sid') || '', PIN = DEMO ? 'demo' : LS.get('pin') || '', SHEET = '';
+const inviteLink = () => location.origin + location.pathname + '#s=' + SID;
+const keepAddress = () => { if (!DEMO && SID && location.hash !== '#s=' + SID) try { history.replaceState(history.state, '', '#s=' + SID); } catch (e) { } };
+const useSheet = id => { if (id === SID) return; SID = id; PIN = ''; LS.set('sid', id); LS.set('pin', null); };
+if (!DEMO) { const id = idOf(location.hash); /* ไอคอนเดิมพาลิงก์เดิมมาทุกครั้ง ต้องไม่ย้อนชีตที่ครูเลือกใหม่ภายหลัง */ if (id && id !== SID && LS.get('seen') !== id) { useSheet(id); LS.set('seen', id); } keepAddress(); addEventListener('hashchange', () => { const n = idOf(location.hash); if (n && n !== SID) location.reload(); }); }
+const demo = (() => {
+  let D = LS.get('demo') || { exams: [], rows: {} };
+  const ex = id => D.exams.find(e => e.id === id), rows = id => D.rows[id] || (D.rows[id] = []);
+  const pub = e => { const R = rows(e.id); return Object.assign({}, e, { count: R.length, avg: R.length ? R.reduce((s, r) => s + r.score, 0) / R.length : null }); };
+  const F = {
+    init: () => ({ exams: D.exams.map(pub), url: '' }),
+    saveExam: x => { let e = x.id && ex(x.id); if (!e) { e = { id: 'e' + Date.now().toString(36), key: '-'.repeat(x.n) }; D.exams.push(e); } const key = (e.key + '-'.repeat(x.n)).slice(0, x.n).split('').map(c => Number(c) >= x.ch ? '-' : c).join(''); Object.assign(e, x, { id: e.id, key: key }); rows(e.id).forEach(r => r.score = scoreOf(r.ans, e.key, e.pts)); return pub(e); },
+    setKey: x => { const e = ex(x.id); e.key = x.key; rows(e.id).forEach(r => r.score = scoreOf(r.ans, e.key, e.pts)); return pub(e); },
+    deleteExam: x => { D.exams = D.exams.filter(e => e.id !== x.id); delete D.rows[x.id]; return true; },
+    results: x => ({ exam: pub(ex(x.id)), rows: rows(x.id).slice().sort((a, b) => a.no - b.no) }),
+    save: x => x.items.map(it => { const e = ex(x.id), R = rows(x.id), no = String(Number(it.no)), c = R.find(r => r.no === no); if (c && c.ans !== it.ans && c.ans !== it.over) return { ok: false, conflict: { ans: c.ans, score: c.score } }; const sc = scoreOf(it.ans, e.key, e.pts); if (c) { c.ans = it.ans; c.score = sc; } else R.push({ no: no, name: '', ans: it.ans, score: sc }); return { ok: true, score: sc }; }),
+    remove: x => { D.rows[x.id] = rows(x.id).filter(r => r.no !== x.no); return true; }
+  };
+  return async (fn, arg) => { const r = JSON.parse(JSON.stringify(F[fn](arg || {}))); LS.set('demo', D); return r; };
+})();
+async function api(fn, arg) {
+  if (DEMO) return demo(fn, arg);
+  const ab = new AbortController(), t = setTimeout(() => ab.abort(), 45000); let r;
+  try {
+    const q = await fetch('https://script.google.com/macros/s/' + SID + '/exec', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, arg: arg, pin: PIN }), redirect: 'follow', cache: 'no-store', signal: ab.signal });
+    r = await q.text();
+  } catch (e) { throw new Error('ต่อชีตไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่'); } finally { clearTimeout(t); }
+  try { r = JSON.parse(r); } catch (e) { throw new Error('ชีตไม่ตอบกลับ ตรวจลิงก์ และตั้ง Who has access เป็น Anyone'); }
+  if (r.ok) return r.data;
+  if (r.code === 'BAD_FN') throw new Error('ลิงก์นี้เป็นของแอปกระดาษเขียว ใช้ลิงก์จากชีตแบบฝน');
+  const e = new Error(r.error); e.code = r.code;
+  if (['BAD_PIN', 'NO_PIN', 'LOCKED'].includes(r.code)) { PIN = ''; LS.set('pin', null); login(r.error); }
+  throw e;
+}
+/* กันกดซ้ำ และแสดงข้อผิดพลาดทุกครั้ง */
+let busy = false;
+const run = f => async ev => { if (busy) return; busy = true; const b = ev && ev.currentTarget; if (b && b.disabled !== undefined) b.disabled = true; try { await f(ev); } catch (e) { toast(e.message || 'เกิดข้อผิดพลาด'); } finally { busy = false; if (b && b.isConnected && b.disabled !== undefined) b.disabled = false; } };
+
+/* ---------- หน้าและการย้อนกลับ ---------- */
+let EXAMS = [], X = null, ROWS = [], redraw = null, dockEl = null, goBack = null, skipPop = false;
+/* ปุ่มย้อนกลับของเครื่องพาไปหน้าก่อนในแอป ไม่ใช่ออกจากแอป */
+const deep = () => !!(history.state && history.state.deep);
+if (!DEMO) addEventListener('popstate', () => { if (skipPop) { skipPop = false; keepAddress(); return; } if (!goBack) return; if (busy) { history.pushState({ deep: 1 }, ''); return; } goBack(); });
+function syncBack() { if (DEMO) return; if (goBack && !deep()) history.pushState({ deep: 1 }, ''); else if (!goBack && deep()) { skipPop = true; history.back(); } }
+function page(title, sub, back, ...kids) {
+  if (dockEl) { dockEl.remove(); dockEl = null; }
+  goBack = back || null; syncBack();
+  app.replaceChildren(h('div', { cls: 'bar' }, back && h('button', { cls: 'back', on: back, type: 'button', 'aria-label': 'ย้อนกลับ' }, '‹'), h('h1', {}, title, sub && h('small', {}, sub))), ...kids.flat().filter(Boolean));
+}
+function dock(...b) { dockEl = h('div', { cls: 'dock' }, h('div', {}, b)); document.body.append(dockEl); }
+const show = f => { redraw = f; f(); scrollTo(0, 0); };
+/* ยืนยันในหน้า: แตะครั้งที่สองจึงทำ */
+const twice = (t, t2, f, cls) => { let armed = false; const b = btn(t, ev => { if (!armed) { armed = true; b.textContent = t2; setTimeout(() => { armed = false; b.textContent = t; }, 4000); } else run(f)(ev); }, cls); return b; };
+
+function login(msg, other) {
+  const ask = !SID || other, u = h('input', { type: 'text', id: 'url', autocapitalize: 'off', spellcheck: false, placeholder: 'https://script.google.com/…/exec', 'aria-label': 'ลิงก์เว็บแอปหรือลิงก์ชวน' }), i = h('input', { type: 'password', id: 'pin', autocomplete: 'current-password', 'aria-label': 'PIN' });
+  const go = run(async () => {
+    if (ask) { const id = idOf(u.value); if (!id) { u.focus(); throw new Error('วางลิงก์เว็บแอปที่ลงท้ายด้วย /exec หรือลิงก์ชวน'); } useSheet(id); }
+    PIN = i.value.trim(); if (!PIN) { i.focus(); throw new Error('ใส่ PIN ก่อน'); }
+    const d = await api('init'); LS.set('pin', PIN); keepAddress(); start(d);
+  });
+  page('ตรวจแบบฝน', ask ? 'เชื่อมกับ Google Sheet ของคุณ ทำครั้งเดียว' : 'ใส่ PIN ที่ตั้งไว้ในชีต หรือที่ได้จากผู้ชวน', null, msg && h('div', { cls: 'note' }, msg),
+    h('div', { cls: 'card' }, ask && [h('label', { htmlFor: 'url' }, 'ลิงก์เว็บแอปหรือลิงก์ชวน'), u, h('p', {})], h('label', { htmlFor: 'pin' }, 'PIN'), i, h('p', {}), btn('เข้าใช้งาน', go, 'pri')),
+    !ask && btn('ใช้ชีตอื่น', () => login('', true), 'txt'));
+}
+function start(d) { EXAMS = d.exams; SHEET = d.url; show(home); }
+async function reload() { const d = await api('init'); EXAMS = d.exams; SHEET = d.url; }
+
+/* ---------- หน้าแรก ---------- */
+function home() {
+  X = null;
+  page('ตรวจแบบฝน', EXAMS.length ? EXAMS.length + ' ชุดข้อสอบ' : '', null,
+    DEMO && h('div', { cls: 'note' }, 'หน้านี้เป็นตัวอย่างให้ลอง ผลเก็บอยู่ในเบราว์เซอร์นี้เท่านั้น ยังไม่ลงชีต'),
+    EXAMS.length ? h('div', { cls: 'card' }, EXAMS.slice().reverse().map(e => h('button', { cls: 'li', type: 'button', on: run(() => openExam(e.id)) }, h('span', { cls: 'b' }, h('b', {}, e.subject + (e.room ? ' ห้อง ' + e.room : '')), h('small', {}, e.n + ' ข้อ · ตรวจแล้ว ' + e.count + ' คน' + (e.count ? ' · เฉลี่ย ' + fmt(e.avg) : '')), !/\d/.test(e.key) && h('span', { cls: 'tag' }, 'ยังไม่มีเฉลย')), h('span', { cls: 'mute' }, '›'))))
+      : h('div', { cls: 'card' }, h('p', { style: 'margin-top:0' }, 'เริ่มจากสร้างชุดข้อสอบ เลือกจำนวนข้อและหัวกระดาษ แล้วพิมพ์กระดาษคำตอบให้นักเรียนฝน'), sheetCanvas({ n: 20, ch: 5, digits: 2, up: 8 }, headOf(blank()))),
+    !DEMO && [SHEET && h('a', { cls: 'btn', href: SHEET, target: '_blank', rel: 'noopener' }, 'เปิดชีตคะแนน'), h('h2', {}, 'ชวนเพื่อนครู'),
+      h('div', { cls: 'card' }, h('p', { cls: 'mute', style: 'margin-top:0' }, 'เพื่อนเปิดลิงก์แล้วใส่ PIN คนที่มี PIN เห็นและแก้ได้ทุกชุด ส่ง PIN แยกจากลิงก์'), h('input', { type: 'text', id: 'invite', readOnly: true, value: inviteLink(), 'aria-label': 'ลิงก์ชวน' }), h('p', {}), btn('คัดลอกลิงก์ชวน', async () => { try { await navigator.clipboard.writeText(inviteLink()); toast('คัดลอกแล้ว'); } catch (e) { $('invite').select(); toast('กดค้างที่ช่องแล้วเลือกคัดลอก'); } })),
+      twice('ออกจากระบบในเครื่องนี้', 'แตะอีกครั้งเพื่อออก', async () => { PIN = ''; LS.set('pin', null); login(''); }, 'txt')]);
+  dock(btn('สร้างชุดข้อสอบ', () => openForm(null), 'pri'));
+}
+
+/* ---------- สร้าง / แก้ชุดข้อสอบ ---------- */
+const HEADS = [['logo', 'โลโก้โรงเรียน'], ['subject', 'วิชา'], ['name', 'ชื่อ-สกุล'], ['room', 'ชั้น'], ['no', 'เลขที่'], ['date', 'วันที่'], ['score', 'คะแนน']];
+const blank = () => ({ subject: '', room: '', n: 20, ch: 5, digits: 2, up: 8, pts: 1, head: { title: 'กระดาษคำตอบ', logo: true, subject: true, name: true, room: true, no: true, date: false, score: true, fill: true } });
+const headOf = e => Object.assign({}, e.head, e.head.fill ? { subjectText: e.subject, roomText: e.room } : {});
+let F = null, logoImg = null;
+function sheetCanvas(cfg, head) {
+  const L = layout(cfg), c = h('canvas', { role: 'img', 'aria-label': 'ตัวอย่างกระดาษคำตอบ' }), k = 1100 / L.W; c.width = 1100; c.height = L.H * k;
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); drawSheet(g, cfg, head, 0, 0, k, logoImg); return c;
+}
+function openForm(e) { F = e ? JSON.parse(JSON.stringify(e)) : Object.assign(blank(), EXAMS.length ? JSON.parse(JSON.stringify((({ n, ch, digits, up, pts, head }) => ({ n, ch, digits, up, pts, head }))(EXAMS[EXAMS.length - 1]))) : {}); show(form); }
+function form() {
+  const locked = F.id && F.count > 0, box = h('div', { cls: 'card' }), info = h('p', { cls: 'mute', style: 'margin:10px 0 0' });
+  let sync = () => { };
+  const preview = () => { sync(); box.replaceChildren(sheetCanvas(F, headOf(F)), info); info.textContent = F.up + ' แผ่นต่อ A4 · เต็ม ' + fmt(F.n * F.pts) + ' คะแนน' + (F.up === 4 && F.n <= 20 ? ' · วงใหญ่ขึ้น 40%' : ''); };
+  const stepper = (label, key, lo, hi, st) => { const v = h('b', {}, fmt(F[key])), set = d => { const m = typeof hi === 'function' ? hi() : hi; F[key] = Math.min(m, Math.max(lo, F[key] + d * (st || 1))); v.textContent = fmt(F[key]); preview(); }; const dis = locked && key !== 'pts';
+    return h('div', { cls: 'set' }, h('span', {}, label), h('span', { cls: 'step' }, h('button', { type: 'button', 'aria-label': 'ลด ' + label, disabled: dis, on: () => set(-1) }, '−'), v, h('button', { type: 'button', 'aria-label': 'เพิ่ม ' + label, disabled: dis, on: () => set(1) }, '+'))); };
+  const seg = (label, key, opts, after) => { const s = h('span', { cls: 'seg', role: 'group', 'aria-label': label }), dr = () => s.replaceChildren(...opts.map(o => h('button', { type: 'button', cls: F[key] === o ? 'on' : '', 'aria-pressed': String(F[key] === o), disabled: locked, on: () => { F[key] = o; dr(); if (after) after(); preview(); } }, String(o)))); dr(); return h('div', { cls: 'set' }, h('span', {}, label), s); };
+  const input = (id, ph, get, set) => h('input', { type: 'text', id: id, placeholder: ph, value: get(), maxLength: 40, 'aria-label': ph, oninput: ev => { set(ev.target.value); preview(); } });
+  page(F.id ? 'แก้ชุดข้อสอบ' : 'สร้างชุดข้อสอบ', '', () => F.id ? show(exam) : show(home),
+    locked && h('div', { cls: 'note' }, 'ชุดนี้มีผลตรวจแล้ว จึงเปลี่ยนแบบกระดาษไม่ได้ ถ้าต้องการแบบอื่นให้สร้างชุดใหม่'),
+    h('div', { cls: 'card' }, h('div', { cls: 'r' }, input('f-sub', 'วิชา', () => F.subject, v => F.subject = v), h('span', { style: 'flex:.55' }, input('f-room', 'ห้อง', () => F.room, v => F.room = v)))),
+    h('div', { cls: 'card' }, stepper('จำนวนข้อ (สูงสุด 50)', 'n', 1, 50), seg('ตัวเลือก', 'ch', [3, 4, 5]), stepper('หลักของเลขที่', 'digits', 1, 5), stepper('คะแนนต่อข้อ', 'pts', .5, 20, .5), seg('แผ่นต่อ A4', 'up', [8, 4])),
+    h('h2', {}, 'หัวกระดาษ'),
+    h('div', { cls: 'card' }, input('f-title', 'ชื่อบนหัวกระดาษ', () => F.head.title, v => F.head.title = v), h('p', {}),
+      h('div', { cls: 'chips' }, HEADS.concat([['fill', 'พิมพ์วิชาและห้องให้เลย']]).map(([k, t]) => h('label', {}, h('input', { type: 'checkbox', checked: !!F.head[k], onchange: ev => { F.head[k] = ev.target.checked; preview(); } }), t)))),
+    h('h2', {}, 'ตัวอย่าง'), box,
+    F.id && twice('ลบชุดข้อสอบนี้', 'แตะอีกครั้งเพื่อยืนยันลบ', async () => { await api('deleteExam', { id: F.id }); LS.set('batch.' + F.id, null); await reload(); show(home); toast('ลบแล้ว'); }, 'danger'));
+  /* 8 แผ่นต่อ A4 ใส่ได้ 20 ข้อ เกินนั้นสลับเป็น 4 แผ่นให้เอง */
+  const segs = app.querySelectorAll('.seg')[1], note = h('p', { cls: 'mute', style: 'margin:4px 0 0' }, 'แบบ 8 แผ่นใส่ได้ไม่เกิน 20 ข้อ ข้อมากกว่านั้นใช้ 4 แผ่น');
+  segs.parentNode.after(note);
+  sync = () => { if (F.n > 20 && F.up === 8) F.up = 4; [...segs.children].forEach(b => { const on = b.textContent === String(F.up); b.className = on ? 'on' : ''; b.setAttribute('aria-pressed', String(on)); if (b.textContent === '8') b.disabled = locked || F.n > 20; }); };
+  preview();
+  dock(btn('ยกเลิก', () => F.id ? show(exam) : show(home)), btn('บันทึก', run(async () => {
+    if (!F.subject.trim()) { $('f-sub').focus(); throw new Error('ใส่ชื่อวิชาก่อน'); }
+    F.subject = F.subject.trim(); F.room = F.room.trim();
+    if (EXAMS.some(e => e.id !== F.id && e.subject === F.subject && e.room === F.room)) throw new Error('มีชุดของวิชาและห้องนี้อยู่แล้ว');
+    const e = await api('saveExam', F); await reload(); await openExam(e.id); toast('บันทึกแล้ว');
+  }), 'pri'));
+}
+
+/* ---------- หน้าชุดข้อสอบ ---------- */
+let BATCH = [];  /* รูปที่อ่านแล้วยังไม่บันทึก: {no, ans, flag[], img?, conflict?, over?, error?} */
+const keep = () => LS.set('batch.' + X.id, BATCH.length ? BATCH.map(b => ({ no: b.no, ans: b.ans, flag: b.flag, noFlag: b.noFlag, over: b.over, conflict: b.conflict })) : null);
+async function openExam(id) { const d = await api('results', { id: id }); X = d.exam; ROWS = d.rows; BATCH = LS.get('batch.' + id) || []; show(exam); }
+async function refresh() { const d = await api('results', { id: X.id }); X = d.exam; ROWS = d.rows; await reload(); }
+const hasKey = () => /\d/.test(X.key), full = () => X.key.replace(/\D/g, '').length * X.pts;
+const fileBtn = (t, cls, multi, cam, on, dis) => { const i = h('input', { type: 'file', accept: 'image/*', multiple: multi, 'aria-label': t, disabled: !!dis, onchange: async () => { const fs = [...i.files]; i.value = ''; if (fs.length) await run(() => on(fs))(); } }); if (cam) i.setAttribute('capture', 'environment'); return h('span', { cls: 'file btn ' + (cls || ''), style: dis ? 'opacity:.45' : '' }, t, i); };
+function exam() {
+  const nos = ROWS.map(r => Number(r.no)), top = nos.length ? Math.max(...nos) : 0, miss = []; if (top <= 100) for (let i = 1; i < top; i++) if (!nos.includes(i)) miss.push(i);
+  const k = X.key.replace(/\D/g, '').length;
+  page(X.subject, (X.room ? 'ห้อง ' + X.room + ' · ' : '') + X.n + ' ข้อ', run(async () => { await reload(); show(home); }),
+    h('div', { cls: 'card' },
+      h('div', { cls: 'r' }, btn('พิมพ์กระดาษ', run(makePdf)), btn(k ? 'เฉลย ' + k + '/' + X.n + ' ข้อ' : 'ใส่เฉลย', () => { KEY = X.key.split(''); show(keyPage); }, k ? '' : 'pri')),
+      h('p', { cls: 'mute', style: 'margin:10px 0 0' }, 'พิมพ์ที่ขนาด 100% (ไม่เลือก "พอดีหน้า") แล้วตัดตามเส้นประ'), h('div', { id: 'pdfout' })),
+    h('h2', {}, 'ตรวจจากรูป'),
+    h('div', { cls: 'card' }, !hasKey() && h('p', { cls: 'mute', style: 'margin-top:0' }, 'ใส่เฉลยก่อน แล้วจึงเริ่มตรวจได้'),
+      h('div', { cls: 'r' }, fileBtn('ถ่ายรูป', 'pri', false, true, scan, !hasKey()), fileBtn('เลือกหลายรูป', '', true, false, scan, !hasKey())),
+      DEMO && h('p', { style: 'margin-bottom:0' }, btn('ลองกับกระดาษตัวอย่าง 4 แผ่น', run(sampleScan), '', !hasKey())),
+      h('p', { cls: 'mute', style: 'margin-bottom:0' }, 'รูปละ 1 แผ่น ให้เห็นจุดดำครบทุกจุด วางบนพื้นที่สีต่างจากกระดาษ'), h('div', { id: 'prog', role: 'status' })),
+    BATCH.length > 0 && [h('h2', {}, 'รอบันทึก ' + BATCH.length + ' แผ่น'), h('div', { cls: 'card' }, BATCH.map((b, i) => h('button', { cls: 'li', type: 'button', on: () => openSheet(b, i) }, h('span', { cls: 'no' }, b.no ? String(Number(b.no)) : '?'), h('span', { cls: 'b' }, badges(b)), h('span', { cls: 'sc' }, b.fail ? '–' : fmt(scoreOf(b.ans, X.key, X.pts))))))],
+    h('h2', {}, 'ผลสอบ' + (ROWS.length ? ' ' + ROWS.length + ' คน · เฉลี่ย ' + fmt(X.avg) + ' / ' + fmt(full()) : '')),
+    ROWS.length ? h('div', { cls: 'card' }, ROWS.map(r => h('button', { cls: 'li', type: 'button', on: () => openSheet({ no: r.no, ans: r.ans, flag: [], saved: r.ans }, -1) }, h('span', { cls: 'no' }, r.no), h('span', { cls: 'b' }, r.name || h('span', { cls: 'mute' }, 'เลขที่ ' + r.no)), h('span', { cls: 'sc' }, fmt(r.score))))) : h('p', { cls: 'mute' }, 'ยังไม่มีผลสอบ'),
+    miss.length > 0 && h('p', { cls: 'mute' }, 'ยังไม่มีผลเลขที่ ' + miss.join(', ')),
+    h('div', { cls: 'r' }, btn('แก้ชุดข้อสอบ', () => openForm(X)), SHEET && h('a', { cls: 'btn', href: SHEET, target: '_blank', rel: 'noopener' }, 'เปิดชีต')));
+  if (BATCH.length) dock(btn('บันทึก ' + ready().length + ' แผ่นที่พร้อม', run(saveBatch), 'pri', !ready().length));
+}
+const need = b => b.flag.filter(Boolean).length;
+const dup = b => b.no && BATCH.filter(c => c.no && Number(c.no) === Number(b.no)).length > 1;
+const ready = () => BATCH.filter(b => !b.fail && Number(b.no) && !dup(b) && !b.conflict && !need(b) && !b.noFlag);
+function badges(b) {
+  const o = [], t = (s, c) => o.push(h('span', { cls: 'tag ' + (c || '') }, s));
+  if (b.fail) t(b.fail, 'bad');
+  else {
+    if (!Number(b.no)) t('ไม่รู้เลขที่', 'bad'); else if (b.noFlag) t('ดูเลขที่');
+    if (dup(b)) t('เลขที่ซ้ำในชุดนี้', 'bad'); if (b.conflict) t('มีผลเดิม ' + fmt(b.conflict.score), 'bad'); if (need(b)) t('ให้ดู ' + need(b) + ' ข้อ'); if (b.error) t(b.error, 'bad');
+    if (!o.length) t('พร้อมบันทึก', 'ok');
+  }
+  return o;
+}
+
+/* ---------- PDF ---------- */
+let downloads = null; if (DEMO && window.claude && claude.use) claude.use('downloads').then(d => { downloads = d; }).catch(() => { });
+async function makePdf() {
+  const out = $('pdfout'); out.replaceChildren(h('p', { cls: 'mute' }, 'กำลังทำ PDF…')); await pause();
+  const c = document.createElement('canvas'), s = drawPage(c, X, headOf(X), logoImg, 300);
+  const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .92)); if (!blob) throw new Error('เครื่องนี้ทำ PDF ไม่สำเร็จ ลองบนคอมพิวเตอร์');
+  const pdf = pdfFromJpeg(new Uint8Array(await blob.arrayBuffer()), c.width, c.height, s.w, s.h); c.width = 1;
+  const name = ('กระดาษคำตอบ ' + X.subject + (X.room ? ' ' + X.room : '')).replace(/[\/\\:*?"<>|]/g, '-') + '.pdf';
+  if (downloads) {
+    out.replaceChildren(h('p', {}, btn('บันทึก PDF', run(async () => { await downloads.save({ filename: name, data: new Blob([pdf], { type: 'application/pdf' }) }); }), 'pri')));
+  } else if (APPLE && navigator.maxTouchPoints > 1 && navigator.canShare && navigator.canShare({ files: [new File([pdf], name, { type: 'application/pdf' })] })) {
+    out.replaceChildren(h('p', {}, btn('ส่งหรือพิมพ์ PDF', run(async () => { try { await navigator.share({ files: [new File([pdf], name, { type: 'application/pdf' })] }); } catch (e) { if (e.name !== 'AbortError') throw new Error('ส่งไฟล์ไม่สำเร็จ ลองอีกครั้ง'); } }), 'pri')));
+  } else { out.replaceChildren(h('p', {}, h('a', { cls: 'btn pri', id: 'dl', href: URL.createObjectURL(new Blob([pdf], { type: 'application/pdf' })), download: name }, 'บันทึก PDF'))); }
+}
+
+/* ---------- เฉลย ---------- */
+let KEY = [];
+function keyPage() {
+  const list = h('div', { cls: 'card' }), head = h('p', { cls: 'mute' });
+  const dr = () => { head.textContent = 'ใส่แล้ว ' + KEY.filter(c => /\d/.test(c)).length + ' จาก ' + X.n + ' ข้อ ข้อที่ไม่ใส่จะไม่คิดคะแนน';
+    list.replaceChildren(...KEY.map((v, i) => h('div', { cls: 'q' }, h('b', {}, String(i + 1)), Array.from({ length: X.ch }, (_, c) => h('button', { type: 'button', cls: v === String(c) ? 'on' : '', 'aria-pressed': String(v === String(c)), 'aria-label': 'ข้อ ' + (i + 1) + ' ' + TH[c], on: () => { KEY[i] = v === String(c) ? '-' : String(c); dr(); } }, TH[c]))))); };
+  page('เฉลย', X.subject, () => show(exam), h('div', { cls: 'card' }, fileBtn('อ่านจากรูปกระดาษเฉลยที่ฝนแล้ว', '', false, false, async fs => {
+    const r = await readFile(fs[0]); if (r.fail) throw new Error(r.fail);
+    KEY = r.ans.replace(/\*/g, '-').split(''); dr(); const m = r.flag.map((f, i) => f ? i + 1 : 0).filter(Boolean); toast(m.length ? 'อ่านแล้ว ช่วยดูข้อ ' + m.join(', ') : 'อ่านเฉลยแล้ว ตรวจดูอีกครั้งก่อนบันทึก');
+  })), head, list);
+  dr(); dock(btn('ยกเลิก', () => show(exam)), btn('บันทึกเฉลย', run(async () => { if (!KEY.some(c => /\d/.test(c))) throw new Error('ใส่เฉลยอย่างน้อย 1 ข้อ'); await api('setKey', { id: X.id, key: KEY.join('') }); await refresh(); show(exam); toast(ROWS.length ? 'บันทึกเฉลยและคิดคะแนนใหม่แล้ว' : 'บันทึกเฉลยแล้ว'); }), 'pri'));
+}
+
+/* ---------- อ่านรูป ---------- */
+const WHY = { marks: 'เห็นจุดดำไม่ครบ ถ่ายใหม่ให้เห็นทั้งแผ่น', cut: 'กระดาษขาดขอบ ถ่ายใหม่', form: 'กระดาษคนละแบบกับชุดนี้' };
+function readCanvas(c) {
+  const d = c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, c.width, c.height), r = readSheet(d.data, c.width, c.height, X);
+  if (!r.ok) return { fail: WHY[r.why], no: '', ans: '-'.repeat(X.n), flag: [] };
+  const f = flatten(d.data, c.width, c.height, X, r.map, layout(X).big ? 8 : 10), o = document.createElement('canvas'); o.width = f.w; o.height = f.h; o.getContext('2d').putImageData(new ImageData(f.data, f.w, f.h), 0, 0);
+  return { no: r.no, noFlag: r.noFlag, ans: ansStr(r.ans), flag: r.flag, img: o.toDataURL('image/jpeg', .7) };
+}
+async function readFile(f) {
+  const url = URL.createObjectURL(f), im = new Image(); im.src = url;
+  try { await im.decode(); } catch (e) { return { fail: 'เปิดรูปนี้ไม่ได้', no: '', ans: '-'.repeat(X.n), flag: [] }; } finally { URL.revokeObjectURL(url); }
+  const k = Math.min(1, 2000 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+  c.getContext('2d', { willReadFrequently: true }).drawImage(im, 0, 0, c.width, c.height); const r = readCanvas(c); c.width = 1; return r;
+}
+async function scan(fs) {
+  let bad = 0;
+  for (let i = 0; i < fs.length; i++) { const p = $('prog'); if (p) p.textContent = 'กำลังอ่าน ' + (i + 1) + ' จาก ' + fs.length; await pause(); const r = await readFile(fs[i]); if (r.fail && fs.length === 1) { p.textContent = ''; throw new Error(r.fail); } if (r.fail) { bad++; r.fail += fs.length > 1 ? ' (รูปที่ ' + (i + 1) + ')' : ''; } BATCH.push(r); keep(); }
+  if (fs.length === 1 && !bad) openSheet(BATCH[BATCH.length - 1], BATCH.length - 1); else { show(exam); toast('อ่านได้ ' + (fs.length - bad) + ' แผ่น' + (bad ? ' ต้องถ่ายใหม่ ' + bad + ' แผ่น' : '')); }
+}
+async function saveBatch() {
+  const L = ready(), out = await api('save', { id: X.id, items: L.map(b => ({ no: b.no, ans: b.ans, over: b.over })) }); let ok = 0;
+  L.forEach((b, i) => { const o = out[i]; if (o.ok) { ok++; BATCH.splice(BATCH.indexOf(b), 1); } else if (o.conflict) b.conflict = o.conflict; else b.error = o.error; });
+  keep(); await refresh(); show(exam); toast('บันทึกแล้ว ' + ok + ' แผ่น' + (ok < L.length ? ' เหลือ ' + (L.length - ok) + ' แผ่นให้ดู' : ''));
+}
+
+/* ---------- ดูและแก้ทีละแผ่น ---------- */
+let S = null, SI = -1, SEL = -1;
+function openSheet(b, i) { S = b; SI = i; SEL = b.flag.findIndex(Boolean); show(sheetPage); }
+function sheetPage() {
+  const L = layout(X), k = L.big ? 8 : 10, c = h('canvas', { id: 'sheet', role: 'img', 'aria-label': 'กระดาษคำตอบที่อ่านได้' }); c.width = Math.round(L.W * k); c.height = Math.round(L.H * k);
+  const g = c.getContext('2d'), sc = h('div', { cls: 'big' }), pickBox = h('div', { cls: 'card', id: 'pick' }), im = new Image(), st = h('div', {});
+  const paint = () => {
+    g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+    if (im.naturalWidth) g.drawImage(im, 0, 0, c.width, c.height); else { drawSheet(g, X, {}, 0, 0, k, null); g.fillStyle = '#444'; L.q.forEach((r, i) => { const v = S.ans[i]; if (/\d/.test(v)) { g.beginPath(); g.arc(r[v].x * k, r[v].y * k, L.r * k * .85, 0, 7); g.fill(); } }); }
+    const ring = (b, col, w) => { g.strokeStyle = col; g.lineWidth = w || 4; g.beginPath(); g.arc(b.x * k, b.y * k, L.r * k + 2, 0, 7); g.stroke(); };
+    L.q.forEach((r, i) => {
+      const v = S.ans[i], key = X.key[i];
+      if (/\d/.test(v)) ring(r[v], !/\d/.test(key) ? '#7a8399' : v === key ? '#12965a' : '#d5261b');
+      if (/\d/.test(key) && v !== key) { g.setLineDash([5, 4]); ring(r[key], '#12965a', 3); g.setLineDash([]); }
+      if (S.flag[i] || i === SEL) { g.strokeStyle = i === SEL ? '#2547a8' : '#e08a00'; g.lineWidth = 4; g.strokeRect((r[0].x - 6.2) * k, (r[0].y - 1.95) * k, (r[r.length - 1].x - r[0].x + 8.3) * k, 3.9 * k); }
+    });
+    sc.textContent = fmt(scoreOf(S.ans, X.key, X.pts)) + ' / ' + fmt(full());
+  };
+  const status = () => st.replaceChildren(...(SI >= 0 ? badges(S) : []));
+  const choose = () => {
+    pickBox.hidden = SEL < 0; if (SEL < 0) return; const v = S.ans[SEL], f = S.flag[SEL];
+    const set = x => { S.ans = S.ans.slice(0, SEL) + x + S.ans.slice(SEL + 1); S.flag[SEL] = false; if (SI >= 0) keep(); const nx = S.flag.findIndex(Boolean); if (f && nx >= 0) SEL = nx; paint(); choose(); status(); bar(); };
+    pickBox.replaceChildren(h('div', {}, h('b', {}, 'ข้อ ' + (SEL + 1)), ' ', h('span', { cls: 'mute' }, f ? (v === '*' ? 'ฝนเกินหนึ่งวง เลือกคำตอบ' : 'ไม่แน่ใจ แตะคำตอบเพื่อยืนยัน') : 'แตะเพื่อเปลี่ยนคำตอบ')),
+      h('div', { cls: 'q' }, Array.from({ length: X.ch }, (_, i) => h('button', { type: 'button', cls: v === String(i) ? 'on' : '', 'aria-pressed': String(v === String(i)), on: () => set(String(i)) }, TH[i])), h('button', { type: 'button', cls: v === '-' ? 'on' : '', on: () => set('-') }, 'ว่าง'), v === '*' && h('button', { type: 'button', cls: 'on', on: () => set('*') }, 'ผิด')));
+  };
+  c.onclick = ev => { const r = c.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width * L.W, y = (ev.clientY - r.top) / r.height * L.H; let bd = 1e9, bi = -1; L.q.forEach((row, i) => row.forEach(b => { const d = Math.hypot(b.x - x, b.y - y); if (d < bd) { bd = d; bi = i; } })); if (bd < 8) { SEL = bi; paint(); choose(); } };
+  const no = h('input', { type: 'text', inputMode: 'numeric', id: 's-no', value: S.no ? String(Number(S.no)) : '', maxLength: 5, 'aria-label': 'เลขที่', style: 'font-size:28px;font-weight:700;text-align:center;max-width:120px', oninput: () => { S.no = no.value.replace(/\D/g, ''); S.noFlag = false; S.conflict = null; S.over = undefined; if (SI >= 0) keep(); status(); bar(); } });
+  const leave = () => show(exam);
+  const save = run(async () => {
+    if (!Number(S.no)) { no.focus(); throw new Error('ใส่เลขที่ก่อน'); }
+    const o = (await api('save', { id: X.id, items: [{ no: S.no, ans: S.ans, over: S.over || S.saved }] }))[0];
+    if (o.conflict) { S.conflict = o.conflict; if (SI >= 0) keep(); show(sheetPage); return; } if (!o.ok) throw new Error(o.error);
+    if (SI >= 0) { BATCH.splice(BATCH.indexOf(S), 1); keep(); } await refresh(); show(exam); toast('บันทึกเลขที่ ' + Number(S.no) + ' ได้ ' + fmt(o.score) + ' คะแนน');
+  });
+  const bar = () => { if (dockEl) dockEl.remove(); if (S.fail) dock(btn('เอาแผ่นนี้ออก', drop, 'pri')); else if (SI < 0) { if (S.ans !== S.saved) dock(btn('บันทึกที่แก้', save, 'pri')); } else dock(twice('ทิ้ง', 'ยืนยันทิ้ง', drop), btn(need(S) ? 'เหลือให้ดู ' + need(S) + ' ข้อ' : 'บันทึกเลขที่ ' + (Number(S.no) || '?'), save, 'pri', !!need(S) || !!S.conflict)); };
+  const drop = async () => { BATCH.splice(BATCH.indexOf(S), 1); keep(); show(exam); };
+  if (S.fail) { page('อ่านไม่ได้', '', leave, h('div', { cls: 'note' }, S.fail)); bar(); return; }
+  page(SI < 0 ? 'เลขที่ ' + S.no : 'ตรวจดูก่อนบันทึก', X.subject, leave,
+    S.conflict && h('div', { cls: 'note' }, 'เลขที่ ' + Number(S.no) + ' มีผลอยู่แล้ว ได้ ' + fmt(S.conflict.score) + ' แผ่นนี้ได้ ' + fmt(scoreOf(S.ans, X.key, X.pts)) + ' ถ้าเลขที่ผิดให้แก้ด้านล่าง หรือ', h('p', { style: 'margin-bottom:0' }, btn('ใช้แผ่นนี้แทนผลเดิม', ev => { S.over = S.conflict.ans; S.conflict = null; keep(); bar(); save(ev); }))),
+    h('div', { cls: 'card r' }, SI >= 0 && h('label', { cls: 'fix' }, h('span', { cls: 'mute' }, 'เลขที่'), no), h('div', {}, h('span', { cls: 'mute' }, 'คะแนน'), sc)), st,
+    h('p', { cls: 'mute' }, 'วงเขียวคือถูก วงแดงคือผิด วงประคือเฉลย แตะข้อไหนก็ได้เพื่อแก้' + (SI >= 0 && !S.img ? ' รูปของแผ่นนี้หายไปตอนปิดหน้า ถ้าไม่แน่ใจให้ทิ้งแล้วถ่ายใหม่' : '')), h('div', { cls: 'card' }, c), pickBox,
+    SI < 0 && twice('ลบผลของเลขที่นี้', 'แตะอีกครั้งเพื่อยืนยันลบ', async () => { await api('remove', { id: X.id, no: S.no }); await refresh(); show(exam); toast('ลบแล้ว'); }, 'danger'));
+  im.onload = paint; if (S.img) im.src = S.img; paint(); choose(); status(); bar();
+}
+
+/* ---------- กระดาษตัวอย่างที่ฝนแล้ว (เฉพาะหน้าลองใช้) ---------- */
+async function sampleScan() {
+  const L = layout(X), k = 1500 / L.H;
+  for (let s = 1; s <= 4; s++) {
+    $('prog').textContent = 'กำลังอ่าน ' + s + ' จาก 4'; await pause();
+    const p = document.createElement('canvas'); p.width = L.W * k; p.height = L.H * k; const g = p.getContext('2d'); g.fillStyle = '#f7f6f2'; g.fillRect(0, 0, p.width, p.height); drawSheet(g, X, headOf(X), 0, 0, k, logoImg);
+    const fill = b => { for (let i = 0; i < 26; i++) { g.strokeStyle = 'rgba(60,60,66,' + (.55 + Math.random() * .3) + ')'; g.lineWidth = .32 * k; const y = (i / 25 * 2 - 1) * L.r * .88, w = Math.sqrt(Math.max(0, 1 - (y / L.r) ** 2)) * L.r * .95; g.beginPath(); g.moveTo((b.x - w) * k, (b.y + y) * k); g.lineTo((b.x + w) * k, (b.y + y + .15) * k); g.stroke(); } };
+    String(s).padStart(X.digits, '0').slice(-X.digits).split('').forEach((d, i) => fill(L.id[i][d]));
+    L.q.forEach((r, i) => { const v = /\d/.test(X.key[i]) && Math.random() < .5 + s * .1 ? Number(X.key[i]) : Math.floor(Math.random() * X.ch); fill(r[v]); if (s === 3 && i === Math.min(6, X.n - 1)) fill(r[(v + 1) % X.ch]); });
+    const c = document.createElement('canvas'); c.width = Math.round(p.width * 1.25); c.height = Math.round(p.height * 1.2); const q = c.getContext('2d', { willReadFrequently: true }); q.fillStyle = '#8a6f55'; q.fillRect(0, 0, c.width, c.height); q.translate(c.width / 2, c.height / 2); q.rotate((Math.random() - .5) * .14); q.drawImage(p, -p.width / 2, -p.height / 2);
+    BATCH.push(readCanvas(c)); keep();
+  }
+  show(exam); toast('อ่านครบ 4 แผ่น แผ่นที่ 3 ฝนเกินหนึ่งวงไว้ให้ลองแก้');
+}
+
+/* ---------- เริ่ม ---------- */
+(async () => {
+  try { await Promise.all([document.fonts.load('400 20px Sheet', 'กA1'), document.fonts.load('700 20px Sheet', 'กA1')]); } catch (e) { }
+  if (LOGO) { const im = new Image(); im.src = LOGO; try { await im.decode(); logoImg = im; } catch (e) { } }
+  if (!PIN || !DEMO && !SID) return login('');
+  app.replaceChildren(h('p', { cls: 'mute', style: 'padding:40px 0;text-align:center' }, 'กำลังโหลด…'));
+  try { start(await api('init')); } catch (e) { if (PIN) page('เปิดไม่สำเร็จ', '', null, h('div', { cls: 'note' }, e.message), btn('ลองใหม่', () => location.reload(), 'pri')); }
+})();
+/* ติดตั้งเป็นแอป: Apple ใช้ที่อยู่หน้าเว็บ (มีรหัสชีต) ระบบอื่นใช้ manifest */
+if (!DEMO && !APPLE) document.head.append(h('link', { rel: 'manifest', href: 'manifest.json' }));
+if (!DEMO && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });
+}
+</script>
+</body>
+</html>
