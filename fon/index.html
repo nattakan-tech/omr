@@ -700,7 +700,7 @@ const load=file=>new Promise((ok,no)=>{const url=URL.createObjectURL(file),im=ne
     c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);ok(c);};
   im.onerror=()=>{URL.revokeObjectURL(url);no(new Error('เปิดรูปนี้ไม่ได้'));};im.src=url;});
 const imgOf=o=>o.canvas?Promise.resolve(o.canvas):load(o.file);
-/* the straightened sheet is cut in two: the header strip with the name (shown here only), and the part with the bubbles */
+/* the straightened sheet is cut in two: the header strip with the name, and the part with the bubbles */
 function cut(rc,cfg,y,h){const D=dims(cfg),c=el('canvas');c.width=D.W;c.height=h;c.getContext('2d').putImageData(new ImageData(rc,D.W,D.H),0,-y);return c;}
 const HEADH=cfg=>Math.round(600*12/layout(cfg).W);
 function headerOf(rc){const D=dims(S),a=cut(rc,S,Math.round(16.4*D.k),12*D.k),c=el('canvas');c.width=600;c.height=HEADH(S);c.getContext('2d').drawImage(a,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.8);}
@@ -811,8 +811,8 @@ const GRID='rgba(30,136,229,.5)';
 function drawGrid(g,cellsList,lw){g.save();g.strokeStyle=GRID;g.lineWidth=lw;cellsList.forEach(cs=>cs.forEach(x=>g.strokeRect(x.x,x.y,x.w,x.h)));g.restore();}
 function flashCell(cv,cell,lw,redraw){const g=cv.getContext('2d');g.save();g.strokeStyle='#1e88e5';g.lineWidth=lw;g.strokeRect(cell.x-lw/2,cell.y-lw/2,cell.w+lw,cell.h+lw);g.restore();
   clearTimeout(cv._fl);cv._fl=setTimeout(redraw,550);}
-function paint(c,rect,res,ans,key,showKey,grid,cfg=S){
-  const D=dims(cfg);c.width=D.W;c.height=D.h;const g=c.getContext('2d');g.putImageData(new ImageData(rect,D.W,D.H),0,-D.y0);
+function paint(c,rect,res,ans,key,showKey,grid,cfg=S,whole=false){
+  const D=dims(cfg);c.width=D.W;c.height=whole?D.H:D.h;const g=c.getContext('2d');g.putImageData(new ImageData(rect,D.W,D.H),0,whole?0:-D.y0);if(whole)g.translate(0,D.y0);   // cells are counted from y0
   res.forEach((q,i)=>{q.cells.forEach((x,k)=>{
     if(ans[i]===k||(ans[i]<0&&q.marked.includes(k))){g.fillStyle=key[i]===k&&ans[i]===k?'rgba(30,170,90,.4)':'rgba(230,50,40,.4)';g.fillRect(x.x,x.y,x.w,x.h);}
     if(showKey&&key[i]===k&&ans[i]!==k){g.strokeStyle='#0a9d4f';g.lineWidth=4;g.strokeRect(x.x+3,x.y+3,x.w-6,x.h-6);}});
@@ -867,8 +867,8 @@ $('rot').onclick=()=>{const c=el('canvas');c.width=img.height;c.height=img.width
   const r=detect(g.getImageData(0,0,c.width,c.height).data,c.width,c.height,S);corners=r.corners;reread();drawPhoto();paintEdit();};
 
 /* ---------- saving ---------- */
-function sheetImage(rc,rs,as){const c=el('canvas');paint(c,rc,rs,as,S.key,false);const o=el('canvas'),k=Math.min(1,420/c.width);
-  o.width=Math.round(c.width*k);o.height=Math.round(c.height*k);o.getContext('2d').drawImage(c,0,0,o.width,o.height);return o.toDataURL('image/jpeg',.5);}
+/* the photo kept in the sheet: the whole paper, header included, sharp enough to check the handwritten name */
+function sheetImage(rc,rs,as){const c=el('canvas');paint(c,rc,rs,as,S.key,false,false,S,true);return c.toDataURL('image/jpeg',.6);}
 function sendItem(o,rc,rs,as,clearName){
   const who=String(o.who).trim(),nm=String(o.name||'').trim();
   const op={op:'save',exam:X.id,who,name:nm};let score;
