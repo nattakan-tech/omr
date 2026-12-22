@@ -52,6 +52,7 @@ label.f{display:block;font-weight:600;margin:12px 0 6px}
 .q b{text-align:center}.q button{min-height:44px;padding:4px 0}
 .q button.on{background:var(--accbg);border-color:var(--accbg);color:#fff}.q button.wrong{background:var(--bad);border-color:var(--bad);color:#fff}.q button.key{border:2.5px solid var(--acc)}
 canvas{display:block;width:100%;border-radius:10px}
+.clash{font-weight:400;font-size:16px;border-color:var(--warn)}
 .tag{display:inline-block;border-radius:8px;padding:2px 8px;font-size:13px;font-weight:600}.t-ok{background:var(--okbg)}.t-warn{background:var(--warnbg);color:var(--warn)}.t-bad{background:var(--badbg);color:var(--bad)}
 .dock{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--card);border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
 .dock>div{max-width:560px;margin:auto;display:flex;gap:8px}.dock button{flex:1}.dock .pri{flex:2.2;min-height:56px;font-size:19px}
@@ -391,13 +392,22 @@ function warp(d,w,h,c){
   }
   return o;
 }
+/* longest near-level stroke through a box, 0-1: a cross has none, a struck-out or scribbled box does */
+function strike(on,w,h){
+  const a=Math.round(w*.15),b=Math.round(w*.85),c=(a+b)/2;let best=0;
+  for(let y=h*.15;y<=h*.85;y++)for(let s=-.35;s<=.351;s+=.1){
+    let n=0;for(let x=a;x<b;x++){const Y=Math.round(y+(x-c)*s);if(Y>0&&Y<h-1&&(on[Y*w+x]||on[(Y+1)*w+x]))n++;}
+    if(n>best)best=n;
+  }
+  return best/(b-a);
+}
 function read(rect,n){
-  const m=lineMask(rect,W,H,true),out=[];
-  const snap=(pos,a,b,vert)=>{
+  const m=lineMask(rect,W,H,true),all=lineMask(rect,W,H,false),out=[];
+  const snap=(pos,a,b)=>{ /* horizontal lines */
     let best=pos,bs=.25;
-    for(let off=-5;off<=5;off++){
-      const p=Math.round(pos+off);a=Math.max(0,a);b=Math.min(vert?H:W,b);if(p<0||p>=(vert?W:H))continue;
-      let s=0,c=0;for(let t=Math.round(a)+4;t<b-4;t++){s+=vert?m[t*W+p]:m[p*W+t];c++;}
+    for(let off=-7;off<=7;off++){
+      const p=Math.round(pos+off);a=Math.max(0,a);b=Math.min(W,b);if(p<0||p>=H)continue;
+      let s=0,c=0;for(let t=Math.round(a)+4;t<b-4;t++){s+=all[p*W+t];c++;}
       s=s/c-Math.abs(off)*.004;
       if(s>bs){bs=s;best=p;}
     }
@@ -416,29 +426,63 @@ function read(rect,n){
     }
     return best;
   };
+  /* the six vertical lines around a row, each on its own: held paper curls, so the columns are not evenly spaced
+     in the photo. Every line may move and lean a little, but neighbouring lines must move together. */
+  const RX=24,ND=2*RX+1;
+  const columns=(b,r,oy)=>{
+    const ys=ROWS[b],ya=Math.max(2,ys[Math.max(0,r-1)]+oy),yb=Math.min(H-2,ys[Math.min(15,r+2)]+oy),ym=(ys[r]+ys[r+1])/2+oy,cost=[],from=[];
+    COLS[b].forEach((x0,i)=>{
+      const hit=new Float32Array(ND);
+      for(let d=0;d<ND;d++)for(let lean=-.06;lean<=.061;lean+=.02){
+        let s=0,c=0;
+        for(let y=ya;y<yb;y+=2){const X=Math.round(x0+d-RX+(y-ym)*lean),Y=Math.round(y);c++;if(X>0&&X<W-1&&(all[Y*W+X]||all[Y*W+X+1]))s++;}
+        hit[d]=Math.max(hit[d],s/c-Math.abs(lean)*.5);
+      }
+      cost.push(new Float32Array(ND));from.push(new Int16Array(ND));
+      for(let d=0;d<ND;d++){
+        let v=0;if(i){v=-1e9;for(let e=0;e<ND;e++){const t=cost[i-1][e]-Math.abs(d-e)*.02;if(t>v){v=t;from[i][d]=e;}}}
+        cost[i][d]=v+hit[d]-Math.abs(d-RX)*.004;
+      }
+    });
+    let d=0;for(let e=1;e<ND;e++)if(cost[5][e]>cost[5][d])d=e;
+    const out=[];for(let i=5;i>=0;i--){out[i]=Math.min(W-1,Math.max(0,Math.round(COLS[b][i]+d-RX)));d=from[i][d];}
+    return out;
+  };
   for(let q=0;q<n;q++){
-    const b=(q/15)|0,r=q%15,cells=[],[ox,oy]=offset(b,r);
+    const b=(q/15)|0,r=q%15,cells=[],[ox,oy]=offset(b,r),xs=columns(b,r,oy);
     for(let k=0;k<5;k++){
-      const x0=COLS[b][k]+ox,x1=COLS[b][k+1]+ox,y0=ROWS[b][r]+oy,y1=ROWS[b][r+1]+oy;
-      const X0=snap(x0,y0,y1,true),X1=snap(x1,y0,y1,true),Y0=snap(y0,x0,x1,false),Y1=snap(y1,x0,x1,false);
+      const x0=xs[k],x1=xs[k+1],y0=ROWS[b][r]+oy,y1=ROWS[b][r+1]+oy;
+      const X0=x0,X1=x1,Y0=snap(y0,x0,x1),Y1=snap(y1,x0,x1);
       const ax=Math.round(X0)+6,bx=Math.round(X1)-5,ay=Math.round(Y0)+6,by=Math.round(Y1)-5,px=[],lum=[];
       for(let y=ay;y<by;y++)for(let x=ax;x<bx;x++){const i=(y*W+x)*4;px.push(i);lum.push(.3*rect[i]+.59*rect[i+1]+.11*rect[i+2]);}
-      const paper=lum.slice().sort((a,b)=>a-b)[(lum.length*.85)|0];
-      let ink=0,weak=0;
+      const sorted=lum.slice().sort((a,b)=>a-b),paper=sorted[(lum.length*.85)|0],half=sorted[lum.length>>1];
+      let ink=0,weak=0,mid=0,midN=0;
+      const cw=bx-ax,ch=by-ay,on=new Uint8Array(px.length);
       px.forEach((i,j)=>{
         const R=rect[i],G=rect[i+1],B=rect[i+2],green=G-R>7&&G>=B-6;
-        if((lum[j]<paper*.8&&!green)||(B-R>18&&lum[j]<paper*.92)||(R-G>35))ink++;
-        if(lum[j]<paper*.87&&!green)weak++;
+        if((lum[j]<paper*.8&&!green)||(B-R>18&&lum[j]<paper*.92)||(R-G>35)){ink++;on[j]=1;}
+        const x=j%cw/cw,y=((j/cw)|0)/ch;if(x>.2&&x<.8&&y>.2&&y<.8){midN++;mid+=on[j];
+          if(lum[j]<half*.9&&!green)weak++;}          // light strokes: centre only, against the box's own shade, so shadows and grid lines do not count
       });
-      cells.push({x:X0,y:Y0,w:X1-X0,h:Y1-Y0,ink:ink/px.length,weak:weak/px.length});
+      cells.push({x:X0,y:Y0,w:X1-X0,h:Y1-Y0,ink:ink/px.length,weak:midN?weak/midN:0,mid:midN?mid/midN:0,bar:ink>px.length*.06?strike(on,cw,ch):0});
     }
     /* decide by comparing cells with each other, not by fixed cut-offs alone */
+    /* ink that never reaches the middle of a box is a grid line or a neighbour's stroke, not an answer */
+    const edge=Math.max(...cells.map(c=>c.mid<.02?c.ink:0));cells.forEach(c=>{if(c.mid<.02)c.ink=0;});
     const ord=[0,1,2,3,4].sort((x,y)=>cells[y].ink-cells[x].ink),A=cells[ord[0]].ink,B=cells[ord[1]].ink;
     let ans=-1,flag='',blank=false;
-    if(A<.03){                                                // looks empty: look again for very light marks
+    const top=cells[ord[0]],two=cells[ord[1]],real=c=>c.ink>=.06&&c.mid>=.08;
+    if(real(top)&&real(two)){                                // two marks: a changed answer, always shown to the teacher
+      flag='กาใหม่';
+      const struck=top.ink>=.38||top.bar>=.88;
+      if(A>=B*1.8)ans=struck?ord[1]:ord[0];                   // struck out or scribbled over / old mark rubbed out
+      else if(A>=B*1.15&&top.bar>two.bar)ans=ord[1];           // the crossed-out one carries more ink
+      else flag='กาหลายช่อง';
+    }
+    else if(A<.03){                                                // looks empty: look again for very light marks
       const wo=[0,1,2,3,4].sort((x,y)=>cells[y].weak-cells[x].weak),WA=cells[wo[0]].weak,WB=cells[wo[1]].weak;
-      if(WA>=.06&&WA>=WB*2.5)ans=wo[0];                        // one light mark, clearly alone
-      else if(WA>=.055)flag='รอยจาง';                           // something there but unclear
+      if(WA>=.1&&WA>=WB*2.5)ans=wo[0];                         // one light mark, clearly alone
+      else if(WA>=.08||edge>=.08)flag='รอยจาง';                          // something there but unclear
       else blank=true;                                         // empty: unanswered, counts as wrong
     }
     else if(A>=.05&&A>=B*1.8){ans=ord[0];}                   // one clear mark (stray dots elsewhere ignored)
@@ -449,6 +493,9 @@ function read(rect,n){
     out.push({cells,ans,marked,flag,blank});
 
   }
+  /* a lone scribble may be a cancelled answer. Compared with this sheet's other marks: a blurred photo thickens them all */
+  const inks=out.filter(q=>q.ans>=0&&!q.flag).map(q=>q.cells[q.ans].ink).sort((a,b)=>a-b),usual=inks.length>=5?inks[inks.length>>1]:0;
+  out.forEach(q=>{if(q.ans>=0&&!q.flag&&q.cells[q.ans].ink>=Math.max(.42,usual*1.7))q.flag='ฝนทึบ';});
   return out;
 }
 
@@ -500,30 +547,90 @@ function say(t){$('msg').textContent=t;$('msg').hidden=!t;}
 let tt=null;
 function toast(t,undo){clearTimeout(tt);$('tmsg').textContent=t;$('toast').hidden=false;$('tundo').hidden=!undo;$('tundo').onclick=()=>{$('toast').hidden=true;undo&&undo();};tt=setTimeout(()=>$('toast').hidden=true,undo?7000:3000);}
 
-/* ---------- send queue (survives closing the app) ---------- */
-const Q=[];let qBusy=false,qFail=[],qTry=0,notShared=false;
-try{const old=JSON.parse(localStorage.getItem('omr.queue2')||'[]');if(Array.isArray(old))Q.push(...old);}catch(e){}
-function saveQ(){const all=Q.concat(qFail);try{localStorage.setItem('omr.queue2',JSON.stringify(all));}catch(e){try{localStorage.setItem('omr.queue2',JSON.stringify(all.map(o=>Object.assign({},o,{img:undefined}))));}catch(e2){}}}
-function qInfo(){
-  saveQ();const n=Q.length,f=qFail.length,b=$('qbar');b.hidden=!n&&!f;b.replaceChildren();
-  if(n)b.append('⏳ กำลังส่งเข้าชีต '+n+' รายการ'+(qTry?' (ลองใหม่ครั้งที่ '+qTry+')':''));
-  if(f){const x=el('button',{textContent:'⚠️ ส่งไม่สำเร็จ '+f+' รายการ · แตะเพื่อลองใหม่'});x.style.cssText='min-height:36px;padding:4px 10px;color:var(--bad);border-color:var(--bad);margin-left:6px';x.onclick=()=>{Q.unshift(...qFail);qFail=[];qInfo();pump();};b.append(x);}
-  if(!n&&!f&&notShared){b.hidden=false;b.textContent='หมายเหตุ: บัญชีนี้แชร์ลิงก์รูปไม่ได้ รูปในชีตอาจไม่ขึ้น';}
+/* ---------- send queue (survives closing the app) ----------
+   Q = waiting, sending = on its way now, qFail = gave up for now, clash = the sheet holds someone else's result.
+   Items are always removed by identity, never by position: the queue can change while a reply is awaited.
+   Each open tab stores its own list, so two tabs cannot wipe each other's unsent scores. */
+const Q=[],DONE=[];let qBusy=false,sending=[],qFail=[],clash=[],qTry=0,notShared=false,needLogin=false;
+const TAB='omr.q.'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const locks=navigator.locks;if(locks)locks.request(TAB,()=>new Promise(()=>{})).catch(()=>{});
+const samePerson=(a,b)=>a.exam===b.exam&&a.who===b.who;
+const unsent=()=>[...sending,...Q,...qFail,...clash.map(c=>c.op)];
+function saveQ(){const all=unsent();
+  try{all.length?localStorage.setItem(TAB,JSON.stringify(all)):localStorage.removeItem(TAB);}
+  catch(e){try{localStorage.setItem(TAB,JSON.stringify(all.map(o=>Object.assign({},o,{img:undefined}))));}catch(e2){say('ที่เก็บในเครื่องเต็ม อย่าเพิ่งปิดแอปจนกว่าจะส่งครบ');}}}
+/* take over what closed tabs (or the previous version of the app) left unsent */
+async function adoptQ(){
+  const take=async()=>{
+    const held=locks?new Set((await locks.query()).held.map(l=>l.name)):new Set([TAB]),got=[];
+    for(const k of Object.keys(localStorage).filter(k=>k==='omr.queue2'||k.startsWith('omr.q.')).sort()){
+      if(held.has(k)||k===TAB)continue;
+      try{const old=JSON.parse(localStorage.getItem(k)||'[]');if(Array.isArray(old))got.push(...old.filter(o=>o&&o.exam&&o.who));}catch(e){}
+      localStorage.removeItem(k);
+    }
+    /* anything this tab already queued is newer */
+    const keep=got.filter((o,i)=>!got.slice(i+1).some(n=>samePerson(n,o))&&!unsent().some(n=>samePerson(n,o)));
+    if(keep.length){Q.unshift(...keep);qInfo();}
+  };
+  try{if(locks)await locks.request('omr-adopt',take);else await take();}catch(e){}
 }
+/* what the sheet holds for a student, as one string: the sheet refuses a save when this is not what the app last saw */
+const sig=r=>!r?'':r.score==='ขาด'?'ขาด':r.ans!=null?r.ans:'?'+r.score;
+function enqueue(op,before){
+  op.base=[sig(before)];
+  for(const list of [Q,qFail])for(let i=list.length-1;i>=0;i--)if(samePerson(list[i],op)){  // a newer result replaces one not sent yet
+    const o=list.splice(i,1)[0];op.base.push(...(o.base||[]));if(o.force)op.force=true;
+    if(op.op==='save'&&!op.absent&&!op.img&&o.img)op.img=o.img;}
+  sending.forEach(o=>{if(samePerson(o,op))op.base.push(...(o.base||[]));});
+  if(clash.some(c=>samePerson(c.op,op)))clash=clash.filter(c=>!samePerson(c.op,op));
+  op.base=[...new Set(op.base)].slice(0,8);
+  Q.push(op);qInfo();pump();
+}
+function retryFailed(){if(!qFail.length)return pump();Q.unshift(...qFail);qFail=[];qTry=0;qInfo();pump();}
+function qInfo(){
+  saveQ();const n=Q.length+sending.length,f=qFail.length,b=$('qbar');b.hidden=!n&&!f&&!clash.length;b.replaceChildren();
+  if(n)b.append('⏳ กำลังส่งเข้าชีต '+n+' รายการ'+(qTry?' (ลองใหม่ครั้งที่ '+qTry+')':''));
+  if(f){const x=el('button',{textContent:'⚠️ ส่งไม่สำเร็จ '+f+' รายการ · แตะเพื่อลองใหม่'});x.style.cssText='min-height:44px;padding:4px 10px;color:var(--bad);border-color:var(--bad);margin-left:6px';x.onclick=retryFailed;b.append(x);}
+  clash.forEach(c=>{
+    const e=EXAMS.find(x=>x.id===c.op.exam),d=el('div',{className:'card clash'}),mine=c.op.op==='del'?'ลบ':c.op.absent?'ขาด':c.score==null?'–':c.score;
+    d.append(el('b',{textContent:'เลขที่ '+c.op.who+(e?' · '+examTitle(e):'')+' มีผลอื่นอยู่ในชีตแล้ว'}),
+      el('p',{className:'mute',textContent:'ในชีต: '+c.cur.score+(c.cur.name?' ('+c.cur.name+')':'')+' · ของคุณ: '+mine+(c.op.name?' ('+c.op.name+')':''),style:'margin:2px 0 8px'}));
+    const row=el('div',{className:'row'}),old=el('button',{textContent:'เก็บผลในชีต'}),own=el('button',{textContent:'ใช้ของฉันแทน'});
+    old.onclick=()=>{clash=clash.filter(x=>x!==c);if(X&&X.id===c.op.exam){R[c.op.who]=c.cur;redraw();}qInfo();toast('เก็บผลเดิมในชีตไว้');};
+    own.onclick=()=>{clash=clash.filter(x=>x!==c);c.op.force=true;Q.push(c.op);qInfo();pump();};
+    row.append(old,own);d.append(row);b.append(d);});
+  if(!n&&!f&&!clash.length&&notShared){b.hidden=false;b.textContent='หมายเหตุ: บัญชีนี้แชร์ลิงก์รูปไม่ได้ รูปในชีตอาจไม่ขึ้น';}
+}
+function redraw(){if(view==='exam'&&X)drawExam();if(view==='list'&&X)drawList();}
+const STOP=['BAD_PIN','NO_PIN','LOCKED','NO_LOGIN'];
 async function pump(){
-  if(qBusy||!CFG.pin)return;qBusy=true;
+  if(qBusy||!CFG.pin||needLogin)return;qBusy=true;
   while(Q.length){
-    const chunk=Q.slice(0,5);
-    try{const r=await api('saveResults',chunk);Q.splice(0,chunk.length);qTry=0;if(r.some(x=>x&&x.shared===false))notShared=true;
-      const bad=r.map((x,i)=>x&&x.ok===false&&!x.gone?'เลขที่ '+chunk[i].who+': '+x.error:null).filter(Boolean);if(bad.length)say('ชีตไม่รับบางรายการ (ข้ามไปแล้ว):\n'+bad.join('\n'));}
-    catch(e){if(e.code==='NO_EXAM'){Q.splice(0,chunk.length);say('ข้ามรายการของชุดข้อสอบที่ถูกลบไปแล้ว');}
-      else{qTry++;if(qTry>=3){qFail.push(...Q.splice(0,chunk.length));qTry=0;say('ส่งเข้าชีตไม่สำเร็จ: '+e.message);}else await new Promise(r=>setTimeout(r,1500*qTry));}}
-    qInfo();
+    sending=Q.splice(0,5);qInfo();
+    const chunk=sending;let wait=0;
+    try{
+      const r=await api('saveResults',chunk);sending=[];qTry=0;const bad=[];let gone=0;
+      chunk.forEach((op,i)=>{const x=r[i]||{};
+        if(x.shared===false)notShared=true;
+        if(x.conflict){if(!Q.some(n=>samePerson(n,op)))clash.push({op,cur:x.conflict,score:x.score});return;}
+        if(x.gone)gone++;else if(x.ok===false)bad.push('เลขที่ '+op.who+': '+x.error);
+        else DONE.push({op,t:Date.now()});});
+      if(bad.length)say('ชีตไม่รับบางรายการ (ข้ามไปแล้ว):\n'+bad.join('\n'));
+      else if(gone)say('ข้าม '+gone+' รายการของชุดข้อสอบที่ถูกลบไปแล้ว');
+    }catch(e){
+      const left=chunk.filter(o=>!Q.some(n=>samePerson(n,o)));sending=[];  // drop those a newer result has replaced
+      if(STOP.includes(e.code)){Q.unshift(...left);qTry=0;needLogin=true;break;}           // wrong PIN: keep everything, wait for the login
+      if(e.code==='NO_EXAM')say('ข้ามรายการของชุดข้อสอบที่ถูกลบไปแล้ว');
+      else if(++qTry>=3){qFail.push(...left);qTry=0;say('ส่งเข้าชีตไม่สำเร็จ: '+e.message);}
+      else{Q.unshift(...left);wait=1500*qTry;}
+    }
+    qInfo();if(wait)await new Promise(r=>setTimeout(r,wait));
   }
   qBusy=false;qInfo();
 }
-addEventListener('beforeunload',e=>{if(Q.length||qFail.length){e.preventDefault();e.returnValue='';}});
-addEventListener('online',()=>pump());
+const unsavedWork=()=>batch.some(x=>!x.saved&&!x.error)||view==='edit'||!!(D&&D.dirty);
+addEventListener('beforeunload',e=>{if(unsent().length||unsavedWork()){e.preventDefault();e.returnValue='';}});
+addEventListener('online',retryFailed);
 
 /* ---------- state ---------- */
 let EXAMS=[],SHEET='';
@@ -544,18 +651,34 @@ const examTitle=e=>[e.subject,e.room&&('ห้อง '+e.room)].filter(Boolean).
 /* ---------- navigation ---------- */
 let view='home';const stack=[];
 const VIEWS=['home','settings','form','exam','list','batch','edit','detail'];
-function go(v,push=true){if(push&&view!==v)stack.push(view);view=v;for(const x of VIEWS)$('v-'+x).hidden=x!==v;$('tabs').hidden=!['home','settings'].includes(v);document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===v));dock();scrollTo(0,0);}
+function go(v,push=true){if(push&&view!==v)stack.push(view);view=v;for(const x of VIEWS)$('v-'+x).hidden=x!==v;$('tabs').hidden=!['home','settings'].includes(v);document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===v));dock();scrollTo(0,0);syncHistory();}
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{stack.length=0;if(b.dataset.tab==='home')drawHome();go(b.dataset.tab,false);});
 function back(){const v=stack.pop()||'home';if(v==='exam'&&X)drawExam();if(v==='list'&&X)drawList();if(v==='home')drawHome();if(v==='batch')drawBatch();go(v,false);}
 document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>backFrom(view));
 function backFrom(v){
-  if(v==='edit'&&it){if(it.from==='many'){keepEdit();it=null;back();return;}it=null;}
+  if(v==='batch'&&saving){toast('กำลังบันทึก รอสักครู่');return;}
+  if(v==='edit'&&it){if(it.from==='many'){keepEdit();it=null;back();return;}if(it.from==='cam')closeCam();it=null;}
   if(v==='batch'&&batch.some(x=>!x.saved&&!x.error)&&!armedBack){armedBack=true;toast('ยังมีแผ่นที่ยังไม่บันทึก แตะ ‹ อีกครั้งเพื่อทิ้ง');return;}
-  if(v==='batch'){batch=[];armedBack=false;}
+  if(v==='batch'){batch=[];batchRun++;armedBack=false;}
   if(v==='detail'&&D&&D.dirty&&!armedBack){armedBack=true;toast('ยังไม่ได้บันทึกที่แก้ แตะ ‹ อีกครั้งเพื่อทิ้ง');return;}
   armedBack=false;back();
 }
 let armedBack=false;
+/* The phone's Back button walks back through the app: one browser history step per screen (the camera counts as one). */
+let histAt=0,histBusy=false;
+const camOpen=()=>!$('v-cam').hidden;
+function syncHistory(){
+  if(histBusy)return;const want=stack.length+(camOpen()?1:0);
+  while(histAt<want)history.pushState({d:++histAt},'');
+  if(histAt>want){histBusy=true;history.go(want-histAt);}
+}
+addEventListener('popstate',e=>{
+  histAt=(e.state&&e.state.d)||0;
+  if(histBusy){histBusy=false;syncHistory();return;}
+  if(camOpen())closeCam();else if(stack.length)backFrom(view);else if(histAt)history.back();
+  syncHistory();
+});
+history.replaceState({d:0},'');
 
 /* ---------- home ---------- */
 const TM=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
@@ -576,7 +699,7 @@ $('copyinv').onclick=async()=>{const l=inviteLink();try{await navigator.clipboar
 function imgInfo(){$('invite').value=inviteLink();$('saveimg').checked=saveImg;$('imginfo').textContent=saveImg?'มีรูปในชีต แต่บันทึกช้ากว่า':'บันทึกเร็ว เก็บแค่คะแนน';}
 $('saveimg').onchange=()=>{saveImg=$('saveimg').checked;LS.set('saveImg',saveImg?'1':'0');imgInfo();};
 let confirmOut=false;
-$('logout').onclick=()=>{if(Q.length&&!confirmOut){confirmOut=true;$('logout').textContent='ยังส่งไม่ครบ '+Q.length+' รายการ แตะอีกครั้งเพื่อออก';return;}LS.set('pin','');CFG.pin='';location.reload();};
+$('logout').onclick=()=>{if(unsent().length&&!confirmOut){confirmOut=true;$('logout').textContent='ยังส่งไม่ครบ '+unsent().length+' รายการ แตะอีกครั้งเพื่อออก';return;}LS.set('pin','');CFG.pin='';location.reload();};
 async function refreshHome(){try{const d=await api('getInit');EXAMS=d.exams||[];SHEET=d.url||'';drawHome();}catch(e){if(e.code!=='NO_LOGIN')say('โหลดรายการไม่สำเร็จ: '+e.message);}}
 
 /* ---------- exam form ---------- */
@@ -644,15 +767,28 @@ let armedSave=false;
 /* ---------- exam page ---------- */
 async function openExam(e,push=true){
   X={id:e.id,room:e.room,subject:e.subject,n:e.n,key:e.key,created:e.created,students:e.students||0};S={n:e.n,key:keyArr(e.key)};R={};lastWho=0;
-  drawExam();go('exam',push);
-  try{const d=await api('getResults',X.id);R={};d.rows.forEach(r=>R[r.who]=r);drawExam();if(view==='list')drawList();}catch(err){say('โหลดผลไม่สำเร็จ: '+err.message);}
+  drawExam();go('exam',push);await loadResults();
+}
+async function loadResults(){
+  const me=X,t0=Date.now();me.state='loading';drawExam();
+  try{
+    const d=await api('getResults',me.id);if(X!==me)return;           // another exam was opened meanwhile
+    R={};d.rows.forEach(r=>R[r.who]=r);
+    /* the reply may be older than what this phone has sent or still has to send */
+    [...DONE.filter(x=>x.t>=t0).map(x=>x.op),...unsent()].filter(o=>o.exam===me.id).forEach(o=>{const p=R[o.who];
+      if(o.op==='del'){delete R[o.who];return;}
+      let sc=0;if(!o.absent)for(let i=0;i<S.n;i++)if(S.key[i]!=null&&o.ans[i]===String(S.key[i]))sc++;
+      R[o.who]={who:o.who,name:o.name||(p&&!o.clearName&&p.name)||'',score:o.absent?'ขาด':sc,ans:o.absent?null:o.ans,img:p?p.img:''};});
+    me.state='ready';drawExam();if(view==='list')drawList();
+  }catch(err){if(X!==me)return;me.state='failed';drawExam();if(!STOP.includes(err.code))say('โหลดผลเดิมไม่สำเร็จ แตะ "โหลดใหม่" ก่อนสแกน: '+err.message);}
 }
 function drawExam(){
+  const st=X.state,go_=$('opencam');go_.lastChild.textContent=st==='loading'?' กำลังโหลด…':st==='failed'?' โหลดใหม่':' เริ่มสแกน';go_.disabled=st==='loading';
   const nb=dateBox(X.created);nb.id='edate';$('edate').replaceWith(nb);
   $('etitle').textContent=X.subject||'(ไม่มีชื่อวิชา)';$('e-n').textContent=X.n;$('e-room').textContent=X.room?'ห้อง '+X.room:'–';
   const n=Object.keys(R).length,tot=X.students;
   $('eprog').style.width=tot?Math.min(100,100*n/tot)+'%':(n?'100%':'0');
-  $('eprogt').textContent=tot?n+' / '+tot+' คน ('+Math.round(100*n/tot)+'%)':n+' แผ่น';
+  $('eprogt').textContent=st==='loading'?'กำลังโหลดผลเดิม…':st==='failed'?'ยังไม่ได้โหลดผลเดิม':tot?n+' / '+tot+' คน ('+Math.round(100*n/tot)+'%)':n+' แผ่น';
   if(!$('absentbox2').hidden)drawAbsent();
 }
 function counts(r){let ok=0,no=0,bl=0;const a=r.ans;if(!a)return null;for(let i=0;i<S.n;i++){if(S.key[i]==null)continue;const c=a[i];if(c==null||c==='-')bl++;else if(+c===S.key[i])ok++;else no++;}return {ok,no,bl};}
@@ -688,7 +824,8 @@ function drawAbsent(){
   if(X.students){const miss=[];for(let i=1;i<=X.students;i++)if(!isSaved(i))miss.push(i);$('abs2').textContent=miss.length?'เลขที่ '+miss.join(', '):'ครบทุกคนแล้ว';}
   else $('abs2').textContent='ใส่ "จำนวนนักเรียน" ในตั้งค่าชุด แล้วแอปจะบอกเลขที่ที่ยังไม่ได้ตรวจ';
 }
-const needKey=()=>{if(!maxScore()){toast('ชุดนี้ยังไม่มีเฉลย กด "เฉลย/แก้" ก่อน');return true;}return false;};
+/* no scanning before the saved results are known: the next number and the overwrite warning depend on them */
+const needKey=()=>{if(X.state==='loading'){toast('กำลังโหลดผลเดิม รอสักครู่');return true;}if(X.state==='failed'){say('');loadResults();return true;}if(!maxScore()){toast('ชุดนี้ยังไม่มีเฉลย กด "เฉลย/แก้" ก่อน');return true;}return false;};
 $('snap').onclick=()=>{if(!needKey())$('f1').click();};
 $('pickmany').onclick=()=>{if(!needKey())$('f2').click();};
 $('opencam').onclick=()=>{if(!needKey())openCam();};
@@ -747,14 +884,15 @@ $('f1').onchange=async()=>{
 };
 
 /* ---------- many photos ---------- */
-let batch=[];
+let batch=[],batchRun=0,saving=false;
 $('f2').onchange=async()=>{
   const files=[...$('f2').files];$('f2').value='';if(!files.length||busy)return;
-  busy=true;batch=[];$('btitle').textContent=examTitle(X);$('start').value=nextNo(0);go('batch');let n=parseInt($('start').value)||1;
+  busy=true;batch=[];const run=++batchRun;$('btitle').textContent=examTitle(X);$('start').value=nextNo(0);go('batch');let n=parseInt($('start').value)||1;
   for(let i=0;i<files.length;i++){
     say('กำลังอ่านแผ่นที่ '+(i+1)+' / '+files.length+'…');
-    try{batch.push(await processFile(files[i],n+i));}catch(e){batch.push({file:files[i],who:String(n+i),error:true,ans:[],flags:[],corners:[]});}
-    drawBatch();
+    let o;try{o=await processFile(files[i],n+i);}catch(e){o={file:files[i],who:String(n+i),error:true,ans:[],flags:[],corners:[]};}
+    if(run!==batchRun)break;      // left the page
+    batch.push(o);drawBatch();
   }
   busy=false;say('');drawBatch();dock();
 };
@@ -843,17 +981,22 @@ $('rot').onclick=()=>{const c=el('canvas');c.width=img.height;c.height=img.width
 /* ---------- saving ---------- */
 function sheetImage(rc,rs,as){const c=el('canvas');paint(c,rc,rs,as,S.key,false);const o=el('canvas'),k=Math.min(1,420/c.width);
   o.width=Math.round(c.width*k);o.height=Math.round(c.height*k);o.getContext('2d').drawImage(c,0,0,o.width,o.height);return o.toDataURL('image/jpeg',.5);}
-function sendItem(o,rc,rs,as){
+function sendItem(o,rc,rs,as,clearName){
   const who=String(o.who).trim(),nm=String(o.name||'').trim();
   const op={op:'save',exam:X.id,who,name:nm};let score;
   if(o.absent){op.absent=true;score='ขาด';}
   else{op.ans=keyStr(as,S.n);score=0;for(let i=0;i<S.n;i++)if(S.key[i]!=null&&as[i]===S.key[i])score++;if(saveImg&&rc)op.img=sheetImage(rc,rs,as);}
-  Q.push(op);qInfo();pump();
-  const prev=R[who];R[who]={name:nm||(prev&&prev.name)||'',score,ans:o.absent?null:op.ans,img:prev?prev.img:''};
-  lastWho=Number(who)||lastWho;return {who,score,prev};
+  if(clearName&&!nm)op.clearName=true;
+  const prev=R[who];enqueue(op,prev);R[who]={name:nm||(!op.clearName&&prev&&prev.name)||'',score,ans:o.absent?null:op.ans,img:prev?prev.img:''};
+  lastWho=Number(who)||lastWho;return {who,score,prev,now:R[who]};
 }
-function undoSave(ex,s){return()=>{const id=ex.id;if(s.prev&&!s.prev.ans&&s.prev.score!=='ขาด'){toast('ย้อนกลับไม่ได้ (ผลเดิมไม่มีคำตอบรายข้อ)');return;}if(s.prev){Q.push({op:'save',exam:id,who:s.who,name:s.prev.name,ans:s.prev.ans||undefined,absent:s.prev.score==='ขาด'});if(X&&X.id===id)R[s.who]=s.prev;}
-  else{Q.push({op:'del',exam:id,who:s.who});if(X&&X.id===id)delete R[s.who];}qInfo();pump();if(view==='exam')drawExam();if(view==='list')drawList();toast('ย้อนกลับแล้ว');};}
+function undoSave(ex,s){return()=>{
+  const id=ex.id,here=X&&X.id===id,p=s.prev;
+  if(p&&!p.ans&&p.score!=='ขาด'){toast('ย้อนกลับไม่ได้ (ผลเดิมไม่มีคำตอบรายข้อ)');return;}
+  const now=here?R[s.who]:s.now;
+  if(p){enqueue({op:'save',exam:id,who:s.who,name:p.name,ans:p.ans||undefined,absent:p.score==='ขาด'},now);if(here)R[s.who]=p;}
+  else{enqueue({op:'del',exam:id,who:s.who},now);if(here)delete R[s.who];}
+  redraw();toast('ย้อนกลับแล้ว');};}
 let armed='';
 function saveCurrent(){
   keepEdit();const who=it.who;
@@ -871,17 +1014,18 @@ async function saveAll(){
   const badW=names.filter(x=>!validWho(x));if(badW.length){say(WHO_MSG+' (แก้: '+badW.join(', ')+')');scrollTo(0,0);return;}
   const warn=ready.filter(x=>warnN(x)).length,dup=ready.filter(x=>isSaved(x.who)).length;
   if((warn||dup)&&armed!=='all'){armed='all';dock();toast((warn?warn+' แผ่นยังมีคำเตือน ':'')+(dup?'ทับของเดิม '+dup+' เลขที่ ':'')+'· แตะ "ยืนยันบันทึก" อีกครั้ง');return;}
-  armed='';busy=true;dock();let n=0;
+  armed='';busy=saving=true;dock();let n=0;const ex=X;
   for(const o of ready){
+    if(X!==ex)break;      // never save into another exam
     if(saveImg&&!o.absent)say('กำลังเตรียมรูปแผ่นที่ '+(n+1)+' / '+ready.length+'…');
     try{
       if(o.absent||!saveImg)sendItem(o,null,null,o.ans);
-      else{const im=await imgOf(o),d=im.getContext('2d').getImageData(0,0,im.width,im.height).data,rc=warp(d,im.width,im.height,o.corners),rs=read(rc,S.n);rs.forEach((q,i)=>{if(i<o.flags.length)q.flag=o.flags[i];});sendItem(o,rc,rs,o.ans);await pause();}
+      else{const im=await imgOf(o),d=im.getContext('2d').getImageData(0,0,im.width,im.height).data,rc=warp(d,im.width,im.height,o.corners),rs=read(rc,S.n);rs.forEach((q,i)=>{if(i<o.flags.length)q.flag=o.flags[i];});if(X!==ex)break;sendItem(o,rc,rs,o.ans);await pause();}
       o.saved=true;n++;
     }catch(e){o.err=e.message;}
     drawBatch();
   }
-  busy=false;say('');const left=batch.filter(x=>!x.saved).length;
+  busy=saving=false;say('');const left=batch.filter(x=>!x.saved).length;
   toast('บันทึกแล้ว '+n+' แผ่น'+(left?' · เหลือ '+left+' แผ่น':''));
   if(!left){batch=[];back();}else dock();
 }
@@ -912,11 +1056,11 @@ $('dname').oninput=()=>{D.name=$('dname').value;D.dirty=true;dock();};
 let armedDetailDel=false;
 $('ddel').onclick=()=>{
   if(!armedDetailDel){armedDetailDel=true;$('ddelmsg').hidden=false;return;}
-  const prev=R[D.who],w=D.who;Q.push({op:'del',exam:X.id,who:w});qInfo();pump();delete R[w];D=null;
+  const prev=R[D.who],w=D.who;enqueue({op:'del',exam:X.id,who:w},prev);delete R[w];D=null;
   toast('ลบผลแล้ว',prev&&(prev.ans||prev.score==='ขาด')?undoSave(X,{who:w,prev}):null);back();
 };
 function saveDetail(){
-  const s=sendItem({who:D.who,name:D.name,absent:D.absent},null,null,D.ans||[]);D.dirty=false;
+  const s=sendItem({who:D.who,name:D.name,absent:D.absent},null,null,D.ans||[],true);D.dirty=false;
   toast('บันทึกเลขที่ '+s.who+' = '+s.score+(saveImg?' (รูปในชีตไม่เปลี่ยน)':''));drawDetail();
 }
 
@@ -927,10 +1071,10 @@ async function openCam(){
   try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1440}},audio:false});}
   catch(e){toast('เปิดกล้องไม่ได้: อนุญาตกล้องให้แอปนี้ในการตั้งค่า หรือใช้ "ถ่ายรูปทีละแผ่น"');return;}
   $('video').srcObject=stream;await $('video').play().catch(()=>{});
-  $('v-cam').hidden=false;$('camtitle').textContent=examTitle(X);camPaused=false;stable=0;lastQ=null;camNo();camAutoLabel();
+  $('v-cam').hidden=false;syncHistory();$('camtitle').textContent=examTitle(X);camPaused=false;stable=0;lastQ=null;camNo();camAutoLabel();
   clearInterval(camTimer);camTimer=setInterval(camTick,220);
 }
-function closeCam(){clearInterval(camTimer);camTimer=null;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$('v-cam').hidden=true;if(view==='exam')drawExam();if(view==='list')drawList();}
+function closeCam(){clearInterval(camTimer);camTimer=null;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$('v-cam').hidden=true;redraw();syncHistory();}
 function camNo(){$('camno').textContent='เลขที่ '+nextNo(lastWho);}
 function camAutoLabel(){$('camauto').textContent='อัตโนมัติ: '+(autoShot?'เปิด':'ปิด');}
 $('camauto').onclick=()=>{autoShot=!autoShot;LS.set('auto',autoShot?'1':'0');camAutoLabel();};
@@ -974,7 +1118,7 @@ async function camShoot(){
     $('v-cam').hidden=true;camBusy=false;await openEdit(o,'cam');
   }catch(e){$('camhint').textContent='อ่านไม่สำเร็จ ลองใหม่';camBusy=false;camPaused=false;}
 }
-function camResume(){if(!stream){back();return;}it=null;stack.pop();go('exam',false);$('v-cam').hidden=false;camNo();stable=0;lastQ=null;needClear=true;
+function camResume(){if(!stream){back();return;}it=null;stack.pop();go('exam',false);$('v-cam').hidden=false;syncHistory();camNo();stable=0;lastQ=null;needClear=true;
   setTimeout(()=>{camPaused=false;},400);}
 
 /* ---------- bottom bar ---------- */
@@ -992,7 +1136,7 @@ function dock(){
 }
 
 /* ---------- start ---------- */
-function start(d){EXAMS=d.exams||[];SHEET=d.url||'';say('');drawHome();go('home',false);if(Q.length){toast('มีรายการค้างส่ง '+Q.length+' รายการ กำลังส่งต่อ');pump();}}
+function start(d){needLogin=false;EXAMS=d.exams||[];SHEET=d.url||'';say('');drawHome();go('home',false);adoptQ().then(()=>{if(qFail.length||Q.length){toast('มีรายการค้างส่ง '+(Q.length+qFail.length)+' รายการ กำลังส่งต่อ');retryFailed();}});}
 qInfo();go('home',false);
 if(!CFG.url||!CFG.pin)showLogin('');
 else{say('กำลังโหลด…');api('getInit').then(start).catch(e=>{if(!['BAD_PIN','NO_PIN','LOCKED','NO_LOGIN'].includes(e.code))say('เปิดชีตไม่สำเร็จ: '+e.message);});}

@@ -33,7 +33,7 @@ function setPinFromMenu() {
   book_();
   const salt = Utilities.getUuid();
   PropertiesService.getScriptProperties().setProperties({ pinSalt: salt, pinHash: hash_(salt + pin) });
-  CacheService.getScriptCache().remove('pinFails');
+  CacheService.getScriptCache().removeAll(['pinFails', 'pinBad']);
   ui.alert('ตั้ง PIN แล้ว มือถือที่เคยเข้าไว้ต้องใส่ PIN ใหม่');
 }
 function hash_(s) {
@@ -48,7 +48,12 @@ function checkPin_(pin) {
   const got = hash_(salt + String(pin || ''));
   let diff = got.length ^ h.length;
   for (let i = 0; i < Math.min(got.length, h.length); i++) diff |= got.charCodeAt(i) ^ h.charCodeAt(i);
-  if (diff) { c.put('pinFails', String(fails + 1), 900); throw apiErr_('BAD_PIN', 'PIN ไม่ถูกต้อง'); }
+  if (diff) {
+    /* เครื่องที่ยังจำ PIN เก่าอาจส่งซ้ำเองหลายครั้ง: PIN ผิดตัวเดิมนับครั้งเดียว ไม่ให้ล็อกครูทุกคน (การเดารหัสยังถูกนับทุกตัว) */
+    const seen = String(c.get('pinBad') || '').split(' ');
+    if (seen.indexOf(got) < 0) { c.put('pinFails', String(fails + 1), 900); c.put('pinBad', seen.concat(got).slice(-5).join(' '), 900); }
+    throw apiErr_('BAD_PIN', 'PIN ไม่ถูกต้อง');
+  }
 }
 function apiErr_(code, msg) { const e = new Error(msg); e.code = code; return e; }
 
@@ -104,8 +109,11 @@ function opsArr_(ops) {
     const who = String(o && o.who || '').trim();
     if (!/^[0-9A-Za-z\u0E00-\u0E7F\-]{1,10}$/.test(who)) throw apiErr_('BAD_INPUT', 'เลขที่ "' + who.slice(0, 15) + '" ใช้ไม่ได้');
     const r = { op: o.op === 'del' ? 'del' : 'save', exam: idIn_(o.exam), who: who };
+    if (Array.isArray(o.base)) r.base = o.base.slice(0, 8).map(x => String(x).slice(0, 80)); /* ผลที่แอปเห็นล่าสุดก่อนบันทึก */
+    r.force = !!o.force;
     if (r.op === 'save') {
       r.name = txt_(o.name, 60);
+      r.clearName = !!o.clearName;
       r.absent = !!o.absent;
       r.ans = r.absent ? '' : ansIn_(o.ans, 60);
       if (o.img) {
@@ -274,6 +282,16 @@ function saveResults_(ops) {
     const who = item.who, s = c.s;
     let row = c.rows[who];
     const oldImg = () => { if (!row) return; const m = String(s.getRange(row, 4).getFormula()).match(IMG_ID_); if (m) try { DriveApp.getFileById(m[1]).setTrashed(true); } catch (e) {} };
+    /* มีคนอื่นบันทึกเลขที่นี้ไปแล้วหลังจากที่แอปโหลดผล: ไม่ทับ ส่งผลในชีตกลับไปให้ครูเลือก */
+    if (row && item.base && !item.force) {
+      const v = s.getRange(row, 1, 1, 3).getValues()[0], a = c.ans[who];
+      const cur = v[2] === 'ขาด' ? 'ขาด' : a ? a.ans : '?' + v[2], want = item.op === 'del' ? null : item.absent ? 'ขาด' : item.ans;
+      if (cur !== want && item.base.indexOf(cur) < 0) {
+        const m = String(s.getRange(row, 4).getFormula()).match(IMG_ID_);
+        out.push({ ok: false, error: 'มีผลอื่นอยู่แล้ว', score: item.op === 'del' ? null : item.absent ? 'ขาด' : score_(item.ans, c.e.key), conflict: { who: who, name: String(v[1]).replace(/^'/, ''), score: v[2], ans: a ? a.ans : null, img: m ? m[1] : '' } });
+        return;
+      }
+    }
     if (item.op === 'del') {
       if (row) { oldImg(); s.deleteRow(row); Object.keys(c.rows).forEach(w => { if (c.rows[w] > row) c.rows[w]--; }); delete c.rows[who]; c.last--; }
       setAns_(item.exam, who, null, c.ans);
@@ -283,7 +301,7 @@ function saveResults_(ops) {
     if (!row) { row = ++c.last; c.rows[who] = row; }
     let shared = true;
     s.getRange(row, 1).setNumberFormat('@').setValue(who); s.getRange(row, 3).setValue(score);
-    if (item.name) s.getRange(row, 2).setValue(item.name);
+    if (item.name) s.getRange(row, 2).setValue(item.name); else if (item.clearName) s.getRange(row, 2).clearContent();
     setAns_(item.exam, who, item.absent ? null : item.ans, c.ans);
     if (item.img) {
       oldImg();
