@@ -10,7 +10,13 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="ตรวจข้อสอบ">
 <meta name="referrer" content="no-referrer">
-<link rel="manifest" href="manifest.json">
+<script>
+/* iPhone/iPad: a Home Screen icon has its own storage, so what was saved in Safari does not reach it. Without a manifest
+   the icon keeps the page's current address, and that address carries the backend id (#s=…, never the PIN).
+   Other systems share storage with the browser and need the manifest to install the app. */
+const APPLE='standalone' in navigator||/iPhone|iPad|iPod/.test(navigator.userAgent);
+if(!APPLE){const l=document.createElement('link');l.rel='manifest';l.href='manifest.json';document.head.append(l);}
+</script>
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <style>
@@ -127,7 +133,7 @@ table.st tr.tot td{font-weight:800}
 <div class="card">
 <a id="open" target="_blank" rel="noopener" style="display:block;text-decoration:none;margin-bottom:8px"><button style="width:100%">เปิด Google Sheet</button></a>
 <button id="logout" style="width:100%">ออกจากระบบในเครื่องนี้</button></div>
-<div class="card"><b>ชวนครูคนอื่นมาใช้</b><p class="mute" style="margin:2px 0 8px">ส่งลิงก์นี้ให้เพื่อน เพื่อนกรอกแค่ PIN ก็ใช้ได้ (ลิงก์ไม่มี PIN อยู่ข้างใน บอก PIN แยกต่างหาก) คนที่ใช้ PIN เดียวกันเห็นและแก้ชุดข้อสอบได้ทุกชุด</p>
+<div class="card"><b>ชวนครูคนอื่นมาใช้</b><p class="mute" style="margin:2px 0 8px">ส่งลิงก์นี้ให้เพื่อน เพื่อนกรอกแค่ PIN ก็ใช้ได้ (ลิงก์ไม่มี PIN อยู่ข้างใน บอก PIN แยกต่างหาก) คนที่ใช้ PIN เดียวกันเห็นและแก้ชุดข้อสอบได้ทุกชุด<br>บน iPhone ให้เพื่อนเปิดลิงก์ใน Safari แล้วกด แชร์ &gt; เพิ่มไปยังหน้าจอโฮม</p>
 <input type="text" id="invite" readonly aria-label="ลิงก์ชวน" style="font-size:14px"><button id="copyinv" class="pri" style="width:100%;margin-top:8px">คัดลอกลิงก์ชวน</button></div>
 <p class="mute" style="text-align:center">ตรวจกระดาษคำตอบ · ข้อมูลทั้งหมดอยู่ใน Google Sheet ของคุณ</p>
 </section>
@@ -237,12 +243,12 @@ table.st tr.tot td{font-weight:800}
 <div id="login" hidden style="position:fixed;inset:0;z-index:70;background:var(--bg);overflow:auto">
 <main style="padding-top:24px">
 <div style="text-align:center"><img src="icon-192.png" alt="" style="width:76px;height:76px;border-radius:18px"><h2 style="margin:8px 0 2px">ตรวจกระดาษคำตอบ</h2><p class="mute" style="margin:0" id="lsub">เชื่อมกับ Google Sheet ของคุณ (ทำครั้งเดียว)</p></div>
-<div class="card"><div id="lurlbox"><b>ลิงก์ส่วนหลังบ้าน (Web app URL)</b><p class="mute" style="margin:2px 0 6px">คัดลอกจาก Apps Script &gt; Deploy &gt; Manage deployments</p>
-<input type="url" id="lurl" aria-label="ลิงก์ส่วนหลังบ้าน" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+<div class="card"><div id="lurlbox"><b>ลิงก์ชวน</b><p class="mute" style="margin:2px 0 6px">ไม่มีลิงก์? ขอจากครูที่ใช้แอปอยู่ (ในแอป: ตั้งค่า &gt; คัดลอกลิงก์ชวน)<br>เจ้าของชีตใช้ Web app URL จาก Apps Script ก็ได้</p>
+<input type="url" id="lurl" aria-label="ลิงก์ชวน หรือ Web app URL" placeholder="วางลิงก์ที่นี่" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
 <b style="display:block;margin-top:12px">รหัสครู (PIN)</b><p class="mute" style="margin:2px 0 6px" id="lpinhint">ตั้งจากชีต: เมนู ตรวจกระดาษคำตอบ &gt; ตั้งรหัสครู</p>
 <input type="password" id="lpin" autocomplete="current-password" aria-label="รหัสครู (PIN)">
 <p id="lmsg" style="color:var(--bad);margin:8px 0 0" hidden></p>
-<button class="pri" id="lgo" style="width:100%;margin-top:12px;min-height:60px;font-size:19px">เข้าใช้งาน</button></div>
+<button class="pri" id="lgo" style="width:100%;margin-top:12px;min-height:60px;font-size:19px">เข้าใช้งาน</button><button class="ghost" id="lother" style="width:100%;margin-top:6px" hidden>ใช้ลิงก์อื่น</button></div>
 <p class="mute" style="text-align:center">ลิงก์และ PIN เก็บไว้ในเครื่องนี้เท่านั้น ไม่ได้อยู่บนเว็บ</p>
 </main></div>
 <nav class="tabs" id="tabs"><button data-tab="home" class="on"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></svg>ชุดข้อสอบ</button><button data-tab="settings"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>ตั้งค่า</button></nav>
@@ -514,11 +520,16 @@ const LS={get(k){try{return localStorage.getItem('omr.'+k)||''}catch(e){return '
 const CFG={url:LS.get('url'),pin:LS.get('pin')};
 /* invite link: #s=<deployment id> fills in the backend address, so a colleague types only the PIN */
 let INVITED=false;
-(()=>{const m=/(?:^#|&)s=([\w-]{20,120})/.exec(location.hash);if(!m)return;
-  const u='https://script.google.com/macros/s/'+m[1]+'/exec';
-  if(u!==CFG.url){CFG.url=u;CFG.pin='';LS.set('url',u);LS.set('pin','');}
-  INVITED=true;try{history.replaceState(null,'',location.pathname);}catch(e){}})();
-const inviteLink=()=>{const m=/\/macros\/s\/([\w-]+)\/exec/.exec(CFG.url||'');return m?location.origin+location.pathname+'#s='+m[1]:'';};
+const idOf=t=>(/(?:#|&)s=([\w-]{20,120})/.exec(t)||/\/macros\/s\/([\w-]+)\/exec/.exec(t)||[])[1]||'';
+const backendUrl=id=>'https://script.google.com/macros/s/'+id+'/exec';
+const inviteLink=()=>{const id=idOf(CFG.url);return id?location.origin+location.pathname+'#s='+id:'';};
+/* keep the backend id in the address, so an icon or a shared address asks for the PIN only */
+function keepAddress(){const l=inviteLink();if(l&&l!==location.href)try{history.replaceState(history.state,'',l);}catch(e){}}
+(()=>{const id=idOf(location.hash);
+  /* an icon repeats the same id at every launch: it must not undo a backend chosen later on this phone */
+  if(id&&!(CFG.url&&LS.get('sid')===id)){const u=backendUrl(id);LS.set('sid',id);if(u!==CFG.url){CFG.url=u;CFG.pin='';LS.set('url',u);LS.set('pin','');}}
+  INVITED=!!id&&backendUrl(id)===CFG.url;keepAddress();})();
+addEventListener('hashchange',()=>{const id=idOf(location.hash);if(id&&backendUrl(id)!==CFG.url)location.reload();});   // invite link pasted into an open page
 let saveImg=LS.get('saveImg')!=='0',autoShot=LS.get('auto')!=='0';
 
 /* ---------- talking to the sheet ---------- */
@@ -531,16 +542,18 @@ async function api(fn,...args){
   if(!j.ok){const x=new Error(j.error||'ผิดพลาด');x.code=j.code;if(['BAD_PIN','NO_PIN','LOCKED'].includes(j.code))showLogin(j.error);throw x;}
   return j.data;
 }
-function showLogin(msg){$('login').hidden=false;$('lurl').value=CFG.url;const inv=!!CFG.url&&(INVITED||LS.get('invited')==='1');$('lurlbox').hidden=inv;$('lsub').textContent=inv?'ใส่ PIN ที่ได้รับจากผู้ชวน':'เชื่อมกับ Google Sheet ของคุณ (ทำครั้งเดียว)';$('lpinhint').textContent=inv?'ถามผู้ที่ส่งลิงก์ให้':'ตั้งจากชีต: เมนู ตรวจกระดาษคำตอบ > ตั้งรหัสครู';$('lpin').value='';$('lmsg').textContent=msg||'';$('lmsg').hidden=!msg;}
+function showLogin(msg){$('login').hidden=false;$('lurl').value=CFG.url;const inv=!!CFG.url&&(INVITED||LS.get('invited')==='1');$('lurlbox').hidden=inv;$('lother').hidden=!inv;$('lsub').textContent=inv?'ใส่ PIN ที่ได้รับจากผู้ชวน':'เชื่อมกับ Google Sheet ของคุณ (ทำครั้งเดียว)';$('lpinhint').textContent=inv?'ถามผู้ที่ส่งลิงก์ให้':'ตั้งจากชีต: เมนู ตรวจกระดาษคำตอบ > ตั้งรหัสครู';$('lpin').value='';$('lmsg').textContent=msg||'';$('lmsg').hidden=!msg;}
 $('lgo').onclick=async()=>{
-  const u=$('lurl').value.trim(),pin=$('lpin').value,bad=t=>{$('lmsg').hidden=false;$('lmsg').textContent=t;};
-  if(!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u))return bad('ลิงก์ต้องขึ้นต้นด้วย https://script.google.com/macros/s/ และลงท้ายด้วย /exec');
+  const id=idOf($('lurl').value.trim()),u=id?backendUrl(id):'',pin=$('lpin').value,bad=t=>{$('lmsg').hidden=false;$('lmsg').textContent=t;};
+  if(!u)return bad($('lurl').value.trim()?'ลิงก์นี้ใช้ไม่ได้ วางลิงก์ชวนที่ได้รับทั้งบรรทัด หรือ Web app URL ที่ลงท้ายด้วย /exec':'วางลิงก์ชวนก่อน ถ้าไม่มีให้ขอจากครูที่ใช้แอปอยู่');
   if(!pin)return bad('ใส่ PIN');
   CFG.url=u;CFG.pin=pin;$('lgo').disabled=true;$('lmsg').hidden=true;
-  try{const d=await api('getInit');LS.set('url',u);LS.set('pin',pin);if(INVITED)LS.set('invited','1');$('login').hidden=true;start(d);}
+  try{const d=await api('getInit');LS.set('url',u);LS.set('pin',pin);keepAddress();if(INVITED)LS.set('invited','1');$('login').hidden=true;start(d);}
   catch(e){CFG.pin='';bad(e.message);}
   $('lgo').disabled=false;
 };
+
+$('lother').onclick=()=>{$('lurlbox').hidden=false;$('lother').hidden=true;$('lurl').focus();};
 
 /* ---------- messages ---------- */
 function say(t){$('msg').textContent=t;$('msg').hidden=!t;}
