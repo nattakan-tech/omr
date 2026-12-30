@@ -185,7 +185,20 @@ td button{border:0;background:none;text-decoration:underline;min-height:36px;pad
 #ans4 [aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
 #own{display:grid;gap:10px;margin-top:18px;border-top:1px solid var(--line);padding-top:18px}
 #own a{color:inherit;font-weight:600}
-#own .who{display:grid;grid-template-columns:1fr auto auto;gap:6px 8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+#own .who{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+#own .who>span,#own .who>small{grid-column:1/-1}
+#own .who .plain{font-size:15px;padding:4px 6px;line-height:1.25}
+#own h2{font-size:20px;margin:6px 0 0}
+#join{padding-block:max(28px,env(safe-area-inset-top)) 40px;font-size:19px}
+#join h1{font-size:30px;line-height:1.25}
+#join label{display:block;font-size:22px;font-weight:600;margin:26px 0 8px}
+#join input{font-size:24px;min-height:62px;padding:10px 16px}
+#join .main{min-height:66px;font-size:23px;margin-top:14px}
+#join #jerr{color:var(--bad);font-weight:600;margin-top:10px}
+#join .dim{font-size:16px;margin-top:22px}
+#join .again{display:block;width:100%;min-height:60px;font-size:20px;margin-top:12px}
+#mine{border-top:1px solid var(--line)}
+#mine input{margin-top:8px;font-size:14px}
 #own .who .plain{min-height:44px}
 #own .who input{grid-column:1/-1;font-size:14px}
 #err{background:var(--badbg);border-radius:12px;padding:10px 14px}
@@ -202,9 +215,11 @@ td button{border:0;background:none;text-decoration:underline;min-height:36px;pad
       <li><b>ตรวจท่า:</b> หน้านี้เล่นวนให้ทีละครั้ง ถูก 1 ครั้งคือแขนตึง ลงถึง แล้วกลับมาแขนตึง กด A ถ้าถูก ถ้าผิดเลือก B ถึง E ได้มากกว่า 1 ข้อ</li>
     </ol>
     <div id="own" hidden></div>
+    <details id="mine" hidden><summary id="minet"></summary><div id="mineb"></div></details>
   </div>
 </main>
 
+<main id="join" class="wrap" hidden></main>
 <main id="work" hidden>
   <div id="bar"><button id="back" aria-label="กลับไปหน้ารายการคลิป"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg></button><h1 id="ttl"></h1><span id="saved" role="status"></span></div>
   <div id="cols">
@@ -275,15 +290,16 @@ let all=fresh(), clip=null, d=null, speed=.5, loop=null, blobs={}, view='home';
 
 /* ---------- เก็บงานค้าง ---------- */
 
-const K=(/[#&]k=([a-z0-9]{40})(?![a-z0-9])/.exec(location.hash)||[])[1]||'', EXEC='https://script.google.com/macros/s/AKfycbzAfzQT8L-hh1GtvDO-6yoKeEl2j0tUrp3by7L5SJK4NJK9HQx8bwQj5H0uxulrluH0/exec'; addEventListener('hashchange',()=>location.reload());   // กุญแจจากลิงก์ส่วนตัว ฝั่งชีทตรวจทุกครั้งที่เรียก
+const inHash=n=>(new RegExp('[#&]'+n+'=([a-z0-9]{40})(?![a-z0-9])').exec(location.hash)||[])[1]||''; let K=inHash('k'); const G=inHash('g'), EXEC='https://script.google.com/macros/s/AKfycbzAfzQT8L-hh1GtvDO-6yoKeEl2j0tUrp3by7L5SJK4NJK9HQx8bwQj5H0uxulrluH0/exec'; addEventListener('hashchange',()=>location.reload());   // K = กุญแจส่วนตัว ฝั่งชีทตรวจทุกครั้งที่เรียก  G = กุญแจของลิงก์รวม ใช้ลงชื่ออย่างเดียว
 /* ฝั่งชีทตอบเป็น JSON เสมอ ถ้ามี error ให้โยนเป็นข้อผิดพลาด */
-const call=async(fn,...a)=>{ if(!K)throw Object.assign(new Error('หน้านี้ต้องเปิดจากลิงก์ส่วนตัวที่ครูที่ปรึกษาส่งให้'),{told:1});
+const callBy=async(key,fn,...a)=>{ if(!key)throw Object.assign(new Error('หน้านี้ต้องเปิดจากลิงก์ส่วนตัวที่ครูที่ปรึกษาส่งให้'),{told:1});
   const stop=new AbortController(), t=setTimeout(()=>stop.abort(),180000); let x;
-  try{ const r=await fetch(EXEC,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({k:K,fn,a}),credentials:'omit',referrerPolicy:'no-referrer',redirect:'follow',cache:'no-store',signal:stop.signal}); x=JSON.parse(await r.text()) }
+  try{ const r=await fetch(EXEC,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({k:key,fn,a}),credentials:'omit',referrerPolicy:'no-referrer',redirect:'follow',cache:'no-store',signal:stop.signal}); x=JSON.parse(await r.text()) }
   catch(e){ throw new Error('ระบบตอบกลับไม่ครบ') } finally{ clearTimeout(t) }
   if(x&&x.error)throw Object.assign(new Error(x.error),{told:1,busy:x.busy}); return x };
+const call=(...a)=>callBy(K,...a);
 /* ถ้ามีคนส่งพร้อมกันจนต้องรอคิว หรือเน็ตสะดุด ลองใหม่เองอีก 2 ครั้ง ทุกคำสั่งที่ใช้ทำซ้ำได้โดยผลไม่ซ้อน */
-const calm=async(...a)=>{ for(let k=0;;k++)try{return await call(...a)}catch(e){ if(k>1||e.told&&!e.busy||navigator.onLine===false)throw e; await new Promise(r=>setTimeout(r,(1500+Math.random()*1500)*(k+1))) } };
+const calm=(...a)=>calmBy(K,...a), calmBy=async(...a)=>{ for(let k=0;;k++)try{return await callBy(...a)}catch(e){ if(k>1||e.told&&!e.busy||navigator.onLine===false)throw e; await new Promise(r=>setTimeout(r,(1500+Math.random()*1500)*(k+1))) } };
 const dirty=new Set(); let pushT=0, pushing=null;
 const say=t=>{$('saved').textContent=t};
 const localKey=()=>KEY+':'+me.id;
@@ -301,7 +317,7 @@ function load(docs){ let x={}; try{x=JSON.parse(localStorage.getItem(localKey())
     all[c.code]=b&&Array.isArray(b.marks)&&(!a||(b.at||0)>(a.at||0))?b:a||begin(c); if(all[c.code]===b&&b.marks.length)dirty.add(c.code) }
   if(dirty.size)push() }
 /* ---------- หน้าแรก ---------- */
-function show(v){ view=v; for(const i of['home','work','sum'])$(i).hidden=i!==v; if(v!=='work'){vid.pause();loop=null} scrollTo(0,0) }
+function show(v){ view=v; for(const i of['home','work','sum','join'])$(i).hidden=i!==v; if(v!=='work'){vid.pause();loop=null} scrollTo(0,0) }
 const once=()=>me.own&&me.counts;   // ครูที่ปรึกษาที่นับด้วย ส่งแล้วแก้ไม่ได้ เพราะเห็นผลของคนอื่นแล้ว
 const left=x=>x.marks.filter(m=>!m.v).length;
 function home(){
@@ -319,14 +335,48 @@ function copyText(b,t){ let i=b.parentNode.querySelector('input'); if(!i){i=docu
 function own(){ const o=$('own');
   if(CLIPS.some(c=>c.seg))document.querySelector('#how ol').innerHTML='<li><b>ดูทั้งคลิป:</b> แอปตัดมาให้แล้ว แต่ละครั้งเริ่มและจบตอนแขนเหยียดสุด ถ้าถูกแล้วไม่ต้องกดอะไร ถ้าพลาดค่อยเพิ่มครั้งที่ตก แยกช่วงที่รวมสองครั้ง (ขึ้นไม่สุดแล้วลงต่อ นับเป็นสองครั้ง) หรือกดว่าไม่ใช่ 1 ครั้ง</li><li><b>ตรวจท่า:</b> หน้านี้เล่นวนให้ทีละครั้ง ถูก 1 ครั้งคือแขนตึง ลงถึง แล้วกลับมาแขนตึง กด A ถ้าถูก ถ้าผิดเลือก B ถึง E ได้มากกว่า 1 ข้อ</li>'; const sent=CLIPS.filter(c=>all[c.code].sent).length; $('sub').textContent=me.own&&!me.counts?'โหมดครูที่ปรึกษา ลองนับได้ ผลของคุณไม่ถูกนำไปคิด':'คุณนับในชื่อ “'+me.name+'” '+(!CLIPS.length?'':sent===CLIPS.length?'ส่งครบทุกคลิปแล้ว ขอบคุณครับ':(sent?'ส่งแล้ว '+sent+' จาก '+CLIPS.length+' คลิป แตะคลิปถัดไปได้เลย':'แตะคลิปแรกได้เลย')+' ทำค้างไว้แล้วกลับมาต่อได้');
   if(!CLIPS.length)$('lanes').innerHTML='<div class="wrap" style="color:var(--on);padding-block:24px;font-size:19px">'+(me.own?(me.waiting.length?'ยังไม่มีคลิปที่พร้อมให้นับ ดูด้านล่าง':'ยังไม่มีคลิปในโฟลเดอร์'):'ยังไม่มีคลิปให้นับ')+'</div>';
-  o.hidden=!me.own; if(!me.own)return; const big=CLIPS.filter(c=>c.size>30*1048576), none=me.waiting.filter(w=>!w.why).map(w=>w.code);
-  o.innerHTML=(me.counts?'<p id="first"><b>คุณเป็นผู้นับด้วย</b><br>นับและส่งให้ครบก่อนเปิดชีทหรือดูผลของแอป แต่ละคลิปส่งได้ครั้งเดียว</p>':'<p id="first">ถ้าคุณอยากนับด้วย ใส่อีเมลโรงเรียนของตัวเองในแท็บ “ผู้นับ” อีก 1 แถว</p>')+(me.people.length<me.min?`<p id="err">มีผู้นับ ${me.people.length} คน ต้องมีอย่างน้อย ${me.min} คนจึงจะได้ค่าอ้างอิง เพิ่มในแท็บ “ผู้นับ” คนละ 1 แถว ใส่แค่หน้าที่ก็ได้ แล้วกดอ่านใหม่</p>`:'')+(me.people.length?`<div id="team"><b>ลิงก์ของแต่ละคน ส่งให้เจ้าตัวคนเดียว</b>${me.people.map((p,i)=>`<div class="who"><span>${esc(p.name)}<br><small>ส่งแล้ว ${p.done} จาก ${CLIPS.length} คลิป</small></span>${p.link?`<button class="plain" data-copy="${i}">คัดลอกลิงก์</button><button class="plain" data-new="${i}">เปลี่ยนลิงก์</button>`:'<small>ใช้หน้านี้นับได้เลย</small>'}</div>`).join('')}</div>`:'')+(me.noUrl?'<p>ยังไม่รู้ลิงก์เว็บ วางลิงก์ที่ลงท้ายด้วย /exec ในแท็บ “ผู้นับ” แถว “ลิงก์เว็บ” แล้วกดอ่านใหม่</p>':'')+(me.waiting.length?`<div id="wait"><b>ยังไม่เปิดให้นับ ${me.waiting.length} คลิป</b>${me.waiting.filter(w=>w.why).map(w=>`<p>${esc(w.code)}: ${esc(w.why)}<br>${w.runs.map(x=>`<button class="plain" data-pick="${esc(w.code)}" data-id="${esc(x[0])}">รอบ ${esc(x[1])}</button>`).join('')}</p>`).join('')}${none.length?`<p>ยังไม่มีไฟล์ช่วงเวลาจากแอป: ${none.map(esc).join(', ')}</p><button class="plain" id="tapall">ให้แตะนับเองแทน ${none.length} คลิปนี้</button>`:''}</div>`:'')+me.bad.map(b=>`<p>${esc(b)}</p>`).join('')+(big.length?`<p>มี ${big.length} คลิปที่ใหญ่เกิน 30 MB ย่อเป็น 720p แล้วจะโหลดเร็วขึ้น</p>`:'')+`<p><a href="${esc(me.folder)}" target="_blank" rel="noopener">เปิดโฟลเดอร์ใส่คลิป</a></p><button class="plain" id="refresh">ใส่คลิปเพิ่มแล้ว อ่านใหม่</button>`;
+  o.hidden=!me.own; myself(); if(!me.own)return; const active=me.people.filter(p=>!p.out), big=CLIPS.filter(c=>c.size>30*1048576), none=me.waiting.filter(w=>!w.why).map(w=>w.code);
+  o.innerHTML=(me.counts?'<p id="first"><b>คุณเป็นผู้นับด้วย</b><br>นับและส่งให้ครบก่อนเปิดชีทหรือดูผลของแอป แต่ละคลิปส่งได้ครั้งเดียว</p>':'<p id="first">ถ้าคุณอยากนับด้วย ใส่อีเมลโรงเรียนของตัวเองในแท็บ “ผู้นับ” อีก 1 แถว</p>')+(active.length<me.min?`<p id="err">มีผู้นับ ${active.length} คน ต้องมีอย่างน้อย ${me.min} คนจึงจะได้ค่าอ้างอิง ${me.groups.length?'ส่งลิงก์รวมด้านล่างให้คนนับเพิ่มได้เลย':'เพิ่มในแท็บ “ผู้นับ” คนละ 1 แถว ใส่แค่หน้าที่ก็ได้ แล้วกดอ่านใหม่'}</p>`:'')
+    +(me.groups.length?`<div id="groups"><h2>ลิงก์รวม ส่งให้กี่คนก็ได้</h2><p class="dim">คนกดใส่ชื่อเล่นครั้งแรก แล้วระบบแยกข้อมูลให้เอง ใครได้ลิงก์ไปก็เข้ามาดูคลิปได้ ครบคนแล้วให้ปิดรับ</p>${me.groups.map((g,i)=>`<div class="who"><span><b>${esc(g.role)}</b><br><small>${g.on?'รับคนใหม่อยู่':'ปิดรับคนใหม่แล้ว คนที่ลงชื่อไว้ยังนับต่อได้'}</small></span>${g.on?`<button class="plain" data-gcopy="${i}">คัดลอกลิงก์</button><button class="plain" data-g="${i}" data-how="off">ปิดรับ</button><button class="plain" data-g="${i}" data-how="new">เปลี่ยนลิงก์</button>`:`<button class="plain" data-g="${i}" data-how="on">เปิดรับอีก</button>`}</div>`).join('')}</div>`:'')
+    +(me.people.length?`<div id="team"><h2>คนนับ ${active.length} คน</h2><p class="dim">ลิงก์ของแต่ละคน ส่งให้เจ้าตัวคนเดียว ใช้ตอนเขาเปลี่ยนเครื่อง</p>${me.people.map((p,i)=>`<div class="who"><span><b>${esc(p.name)}</b>${p.name.indexOf(p.role)?' '+esc(p.role):''}<br><small>${p.out?'เอาออกแล้ว ผลไม่ถูกนำมาคิด':p.done?`ส่งแล้ว ${p.done} จาก ${CLIPS.length} คลิป`:'ยังไม่ได้ส่ง'}</small></span>${p.out?`<button class="plain" data-out="${i}">เอากลับ</button>`:p.link?`<button class="plain" data-copy="${i}">คัดลอกลิงก์</button><button class="plain" data-new="${i}">เปลี่ยนลิงก์</button>${p.role?`<button class="plain" data-out="${i}">เอาออก</button>`:''}`:'<small>ใช้หน้านี้นับได้เลย</small>'}</div>`).join('')}</div>`:'')+(me.noUrl?'<p>ยังไม่รู้ลิงก์เว็บ วางลิงก์ที่ลงท้ายด้วย /exec ในแท็บ “ผู้นับ” แถว “ลิงก์เว็บ” แล้วกดอ่านใหม่</p>':'')+(me.waiting.length?`<div id="wait"><b>ยังไม่เปิดให้นับ ${me.waiting.length} คลิป</b>${me.waiting.filter(w=>w.why).map(w=>`<p>${esc(w.code)}: ${esc(w.why)}<br>${w.runs.map(x=>`<button class="plain" data-pick="${esc(w.code)}" data-id="${esc(x[0])}">รอบ ${esc(x[1])}</button>`).join('')}</p>`).join('')}${none.length?`<p>ยังไม่มีไฟล์ช่วงเวลาจากแอป: ${none.map(esc).join(', ')}</p><button class="plain" id="tapall">ให้แตะนับเองแทน ${none.length} คลิปนี้</button>`:''}</div>`:'')+me.bad.map(b=>`<p>${esc(b)}</p>`).join('')+(big.length?`<p>มี ${big.length} คลิปที่ใหญ่เกิน 30 MB ย่อเป็น 720p แล้วจะโหลดเร็วขึ้น</p>`:'')+`<p><a href="${esc(me.folder)}" target="_blank" rel="noopener">เปิดโฟลเดอร์ใส่คลิป</a></p><button class="plain" id="refresh">ใส่คลิปเพิ่มแล้ว อ่านใหม่</button>`;
   $('refresh').onclick=start;
   o.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>copyText(b,me.people[b.dataset.copy].link));
   const run=async(b,...a)=>{ b.disabled=true; try{await calm(...a);start()}catch(e){toast(e.message||'บันทึกไม่ได้ ลองอีกครั้ง');b.disabled=false} };
+  o.querySelectorAll('[data-gcopy]').forEach(b=>b.onclick=()=>copyText(b,me.groups[b.dataset.gcopy].link));
+  const sure=(b,t)=>{ if(b.dataset.sure)return true; b.dataset.sure=1; b.textContent=t; return false };
+  o.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{ if(b.dataset.how==='new'&&!sure(b,'ลิงก์เดิมรับคนใหม่ไม่ได้ กดอีกครั้ง'))return; run(b,'setGroup',me.groups[b.dataset.g].role,b.dataset.how) });
+  o.querySelectorAll('[data-out]').forEach(b=>b.onclick=()=>{ const p=me.people[b.dataset.out]; if(!p.out&&!sure(b,p.done?'ผลจะไม่ถูกคิด กดอีกครั้ง':'กดอีกครั้งเพื่อเอาออก'))return; run(b,'setOut',p.id,p.out?0:1) });
   o.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>run(b,'pickRun',b.dataset.pick,b.dataset.id));
   o.querySelectorAll('[data-new]').forEach(b=>b.onclick=()=>{ if(!b.dataset.sure){b.dataset.sure=1;b.textContent='ลิงก์เดิมจะใช้ไม่ได้ กดอีกครั้ง';return} run(b,'newLink',me.people[b.dataset.new].id) });
   if($('tapall'))$('tapall').onclick=e=>{ const b=e.currentTarget; if(!b.dataset.sure){b.dataset.sure=1;b.textContent='กดอีกครั้งเพื่อยืนยัน';return} run(b,'openTap') } }
+
+/* ---------- ลิงก์รวม: ลงชื่อครั้งเดียว เครื่องนี้จำไว้ให้ ----------
+   เก็บในเครื่อง: g = ลิงก์รวมไหนเป็นใคร, p = กุญแจที่สุ่มไว้แล้วแต่ยังลงชื่อไม่เสร็จ, list = คนที่เคยนับในเครื่องนี้ */
+const WEB=true, MEM='pushup-me';
+function mem(f){ let s={}; try{s=JSON.parse(localStorage.getItem(MEM)||'{}')||{}}catch(e){} s={g:{},p:{},list:[],...mem.now,...s}; if(f){ f(s); mem.now=s; try{localStorage.setItem(MEM,JSON.stringify(s))}catch(e){ return false } return true } return s }
+const known=(s,x)=>{ s.list=[x,...s.list.filter(y=>y.k!==x.k)].slice(0,8) };
+const myLink=()=>location.origin+location.pathname+'#k='+K;
+function myself(){ const m=$('mine'); m.hidden=me.own||!K||!WEB; if(m.hidden)return; m.open=false;
+  mem(s=>known(s,{k:K,name:me.name,role:me.role}));
+  $('minet').textContent='เปลี่ยนเครื่อง หรือไม่ใช่ '+me.name;
+  $('mineb').innerHTML=`<p>ถ้าจะนับต่อในเครื่องอื่น ให้คัดลอกลิงก์นี้เก็บไว้ เป็นของคุณคนเดียว อย่าส่งต่อ</p><div style="margin:10px 0 16px"><button class="plain" id="mycopy">คัดลอกลิงก์ของฉัน</button></div>`+(G?`<button class="plain" id="notme">ไม่ใช่ ${esc(me.name)} ลงชื่อใหม่</button>`:'');
+  $('mycopy').onclick=e=>copyText(e.currentTarget,myLink());
+  if(G)$('notme').onclick=async()=>{ if(dirty.size||pushing){ $('notme').disabled=true; try{await push()}catch(e){} } mem(s=>{delete s.g[G];delete s.p[G]}); K=''; dirty.clear(); clearTimeout(pushT); enter() } }
+/* กุญแจส่วนตัวสุ่มจากเครื่องของคนนั้นเอง 40 ตัว เก็บก่อนส่ง กดซ้ำหรือโหลดใหม่จึงได้คนเดิม */
+const fresh40=()=>[...crypto.getRandomValues(new Uint8Array(40))].map(b=>'abcdefghijklmnopqrstuvwxyz234567'[b&31]).join('');
+async function enter(){ if(!WEB||K||!G)return start(); const s=mem(); if(s.g[G]){K=s.g[G];return start()}
+  const j=$('join'), say=t=>{j.innerHTML='<h1>นับดันพื้นจากคลิป</h1><p id="jerr"></p><button class="plain again" id="jretry">ลองใหม่</button>';$('jerr').textContent=t;$('jretry').onclick=enter}; show('join'); j.innerHTML='<h1>นับดันพื้นจากคลิป</h1><p style="margin-top:12px">กำลังเปิดลิงก์</p>';
+  let role; try{ role=(await calmBy(G,'getJoin')).role }catch(e){ return say(e.told?e.message:'เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง ถ้าไม่หายให้แจ้งครูที่ปรึกษา') }
+  const old=s.list.filter(x=>x.role===role);
+  j.innerHTML=`<h1>นับดันพื้นจากคลิป</h1><p style="margin-top:6px">ลิงก์นี้สำหรับ${esc(role)}</p>`+(old.length?`<div>${old.map((x,i)=>`<button class="plain again" data-old="${i}">ทำต่อในชื่อ ${esc(x.name)}</button>`).join('')}</div>`:'')
+    +`<form id="jform"><label for="nick">${old.length?'หรือลงชื่อใหม่ ':''}ชื่อเล่นของคุณ</label><input type="text" id="nick" maxlength="20" autocomplete="off" enterkeyhint="go"><button class="main" id="jgo">เริ่มนับ</button><p id="jerr" role="alert"></p></form><p class="dim">ใส่แค่ชื่อเล่น ไม่ต้องใส่นามสกุล เคยนับในเครื่องอื่นแล้ว ให้เปิดลิงก์ของคุณแทน หรือขอจากครูที่ปรึกษา</p>`;
+  const go=k=>{ K=k; if(!mem(s=>{s.g[G]=k;delete s.p[G]}))history.replaceState(null,'',location.pathname+'#k='+k); start() };
+  j.querySelectorAll('[data-old]').forEach(b=>b.onclick=()=>go(old[b.dataset.old].k));
+  $('jform').onsubmit=async e=>{ e.preventDefault(); if($('jgo').disabled)return; const nick=$('nick').value.trim(); if(!nick){$('jerr').textContent='ใส่ชื่อเล่นก่อน';$('nick').focus();return}
+    $('jgo').disabled=true; $('jgo').textContent='กำลังเข้า'; $('jerr').textContent=''; $('nick').blur();
+    let k; mem(s=>{k=s.p[G]=s.p[G]||fresh40()});
+    try{ const x=await calmBy(G,'join',k,nick); mem(s=>known(s,{k,name:x.name,role:x.role})); go(k); if(x.name!==nick)toast('มีคนใช้ชื่อนี้แล้ว คุณจึงเป็น “'+x.name+'”') }
+    catch(e){ $('jerr').textContent=e.told?e.message:'เชื่อมต่อไม่ได้ ลองกดอีกครั้ง'; $('jgo').disabled=false; $('jgo').textContent='เริ่มนับ' } } }
 
 
 /* ---------- เปิดคลิป ---------- */
@@ -517,9 +567,10 @@ $('back').onclick=()=>{clearTimeout(auto);if(app()&&d.stage===1&&loop){d.pos=r2(
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&dirty.size)push();if(document.hidden&&view==='work'){vid.pause();if(d.stage===1&&loop){loop=null;if(app()){d.pos=r2(Math.max(0,rel()));watch()}else round1()}else if(loop)cover('แตะเพื่อเล่นต่อ',play)}});
 
 async function start(){ show('home'); $('how').hidden=false; $('own').hidden=true; $('lanes').innerHTML='<div class="wrap" style="color:var(--on);padding-block:24px;font-size:19px">กำลังอ่านรายการคลิป</div>';
-  try{ const x=await calm('getStart'); me=x; CLIPS=x.clips; clip=null; drop([]); vid.removeAttribute('src'); vid.dataset.got=''; load(x.docs); home() }
-  catch(e){ $('lanes').innerHTML='<div class="wrap" style="color:var(--on);padding-block:24px"><p id="fail" style="font-size:19px"></p><button class="plain" id="retry" style="margin-top:12px;color:#1f1512;background:#fff;border-radius:14px;padding:12px 24px">ลองใหม่</button></div>'; $('how').hidden=true; $('sub').textContent=''; $('fail').textContent=e.told?e.message:'เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง ถ้าไม่หายให้แจ้งครูที่ปรึกษา'; $('retry').onclick=start; $('retry').hidden=/ลิงก์/.test(e.message) } }
-requestAnimationFrame(tick); start();
+  try{ const x=await calm('getStart'); me=x; x.groups=x.groups||[]; (x.people||[]).forEach(p=>{p.role=p.role||''}); CLIPS=x.clips; clip=null; drop([]); vid.removeAttribute('src'); vid.dataset.got=''; load(x.docs); home() }
+  catch(e){ $('lanes').innerHTML='<div class="wrap" style="color:var(--on);padding-block:24px"><p id="fail" style="font-size:19px"></p><button class="plain" id="retry" style="margin-top:12px;color:#1f1512;background:#fff;border-radius:14px;padding:12px 24px">ลองใหม่</button></div>'; $('how').hidden=true; $('sub').textContent=''; $('fail').textContent=e.told?e.message:'เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง ถ้าไม่หายให้แจ้งครูที่ปรึกษา'; $('retry').onclick=start; $('retry').hidden=/ลิงก์/.test(e.message); $('own').hidden=$('mine').hidden=true;
+    if(WEB&&G&&K&&/ใช้ไม่ได้แล้ว/.test(e.message)){ $('retry').hidden=false; $('retry').textContent='ลงชื่อใหม่'; $('retry').onclick=()=>{ mem(s=>{s.list=s.list.filter(x=>x.k!==K);delete s.g[G]}); K=''; enter() } } } }
+requestAnimationFrame(tick); enter();
 }
 </script>
 </body>
