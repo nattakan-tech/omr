@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data:; media-src blob:; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<meta name="format-detection" content="telephone=no">
+<title>นับดันพื้น</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light;--bg:#fff;--ink:#1f1512;--dim:#6b5a54;--line:#e3d6d0;--soft:#f8efea;--field:#94807a;--track:#b23a20;--on:#fff;--whistle:#ffd23f;--ok:#0f6b4a;--okbg:#d9f0e4;--bad:#b23a20;--badbg:#fbe0d8}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#1b1210;--ink:#faf1ec;--dim:#c9b3ab;--line:#46332d;--soft:#2a1d19;--field:#a08a82;--track:#9c331c;--ok:#7fd9b1;--okbg:#173f30;--bad:#ffa58f;--badbg:#5a2416}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#1b1210;--ink:#faf1ec;--dim:#c9b3ab;--line:#46332d;--soft:#2a1d19;--field:#a08a82;--track:#9c331c;--ok:#7fd9b1;--okbg:#173f30;--bad:#ffa58f;--badbg:#5a2416}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Anuphan,"Noto Sans Thai",Loma,sans-serif;overflow-x:clip}
+h1,h2,p{margin:0}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+:focus-visible{outline:3px solid var(--whistle);outline-offset:2px;box-shadow:0 0 0 2px var(--ink)}
+.dim{color:var(--dim);font-size:15px}
+.wrap{max-width:720px;margin:0 auto;padding-inline:max(16px,env(safe-area-inset-left)) max(16px,env(safe-area-inset-right))}
+.main{display:block;width:100%;min-height:56px;border:0;border-radius:14px;background:var(--track);color:var(--on);font-size:19px;font-weight:600;padding:8px 16px}
+.main:disabled{background:var(--line);color:var(--dim);cursor:default}
+.plain{min-height:46px;border:1.5px solid var(--field);border-radius:12px;background:var(--bg);font-size:16px;font-weight:500;padding:4px 12px}
+.plain:disabled{opacity:.45}
+/* หน้าแรก: ลู่วิ่ง แต่ละเลนคือหนึ่งคลิป */
+#home header{background:var(--track);color:var(--on);padding-block:max(20px,env(safe-area-inset-top)) 22px}
+#home h1{font-size:34px;line-height:1.2;font-weight:700}
+#home header p{margin-top:6px;max-width:34em}
+#lanes button{display:grid;grid-template-columns:auto 1fr auto;gap:4px 16px;align-items:center;width:100%;text-align:left;border:0;border-top:3px solid #ffffffcc;background:var(--track);color:var(--on);padding:16px 0;min-height:92px}
+#lanes{background:var(--track);border-bottom:3px solid var(--line)}
+#lanes b{font-size:44px;line-height:1;font-weight:700;min-width:1.6em;font-variant-numeric:tabular-nums}
+#lanes strong{display:block;font-size:19px;font-weight:600}
+#lanes i{font-style:normal;background:var(--whistle);color:#1f1512;font-weight:600;border-radius:10px;padding:8px 14px;white-space:nowrap}
+#lanes .sent i{background:none;color:var(--on);border:1.5px solid #fff}
+#how{padding-block:22px 40px}
+#how h2{font-size:21px;margin-bottom:6px}
+#how ol{margin:0 0 16px;padding-left:1.4em}
+#how li{margin-bottom:6px}
+/* หน้านับ */
+#work{min-height:100%;display:flex;flex-direction:column;padding-bottom:max(12px,env(safe-area-inset-bottom))}
+#bar{display:flex;align-items:center;gap:8px;padding:max(6px,env(safe-area-inset-top)) 12px 6px;background:var(--track);color:var(--on)}
+#back{width:44px;height:44px;flex:none;border:0;background:none;color:inherit;padding:10px}
+#back svg{width:24px;height:24px;display:block;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+#bar h1{font-size:18px;font-weight:600;flex:1;line-height:1.3}
+#saved{font-size:14px;white-space:nowrap}
+#cols{flex:1;display:flex;flex-direction:column}
+#stage{position:relative;background:#000;width:100%;max-width:min(100%,calc(56vh*16/9));margin-inline:auto;aspect-ratio:16/9;flex:none}
+#vid{width:100%;height:100%;display:block;object-fit:contain}
+#over{position:absolute;inset:0;border:0;background:#0007;color:#fff;font-size:20px;font-weight:600;display:grid;place-content:center;justify-items:center;gap:8px;width:100%}
+#over svg{width:68px;height:68px;fill:#fff}
+#over em{display:block;width:min(240px,60vw);height:8px;border-radius:4px;background:#fff5;overflow:hidden}
+#over em i{display:block;height:100%;background:var(--whistle)}
+#tag{position:absolute;left:8px;bottom:8px;background:#000a;color:#fff;border-radius:8px;padding:2px 10px;font-size:15px;font-variant-numeric:tabular-nums;pointer-events:none}
+#line{position:relative;height:30px;background:var(--soft);border-bottom:1px solid var(--line);flex:none;overflow:hidden}
+#line u{position:absolute;top:0;bottom:0;left:0;background:var(--line);width:0}
+#line s{position:absolute;top:6px;bottom:6px;width:4px;margin-left:-2px;border-radius:2px;background:var(--track)}
+#line s.ok{background:var(--ok)}
+#left{position:sticky;top:0;z-index:2}
+#panel{flex:1;display:flex;flex-direction:column;gap:10px;padding:12px 16px 0;width:100%;max-width:720px;margin-inline:auto}
+.tools{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
+#tap{flex:1;min-height:170px;max-height:300px;border:0;border-radius:22px;background:var(--whistle);color:#1f1512;font-weight:700;font-size:28px;line-height:1.2;display:grid;place-content:center;justify-items:center;touch-action:none}
+#tap b{font-size:76px;line-height:1.05;font-variant-numeric:tabular-nums}
+#tap:active{background:#f0bd12}
+#tap:disabled{background:var(--soft);color:var(--dim)}
+#nav{position:relative;display:flex;gap:6px;overflow-x:auto;margin-inline:-16px;padding:3px 16px;scrollbar-width:none;flex:none}
+#nav::-webkit-scrollbar{display:none}
+#nav button{flex:none;width:44px;height:44px;border-radius:10px;border:1.5px dashed var(--field);background:var(--bg);font-weight:600;padding:0;font-variant-numeric:tabular-nums}
+#nav .ok{background:var(--okbg);border-style:solid;border-color:transparent}
+#nav .bad{background:var(--badbg);border-style:solid;border-color:transparent}
+#nav [aria-current=true]{border:3px solid var(--ink)}
+#q{font-size:21px;font-weight:600;line-height:1.35}
+#ans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#ans button{display:flex;align-items:center;gap:10px;text-align:left;border:1.5px solid var(--field);border-radius:12px;background:var(--bg);min-height:70px;padding:6px 10px;line-height:1.3}
+#ans button::before{content:attr(data-k);flex:none;width:32px;height:32px;display:grid;place-items:center;border:2px solid var(--field);border-radius:8px;background:var(--bg);font-size:17px;font-weight:700}
+#ans button:first-child::before{border-radius:50%}
+#ans b{font-weight:600}
+#ans button span{color:var(--dim);font-size:14px;line-height:1.35;display:block}
+#ans [aria-pressed=true]{border-color:var(--bad);background:var(--badbg)}
+#ans [aria-pressed=true]::before{background:var(--bad);border-color:var(--bad);color:var(--bg)}
+#ans [aria-pressed=true] span{color:inherit}
+#ans button:first-child,#ans button:nth-child(2){grid-column:1/-1}
+#ans button:first-child{min-height:58px;font-size:19px}
+#ans button:first-child[aria-pressed=true]{border-color:var(--ok);background:var(--okbg)}
+#ans button:first-child[aria-pressed=true]::before{background:var(--ok);border-color:var(--ok);color:var(--bg)}
+input[type=text],textarea{width:100%;border:1.5px solid var(--field);border-radius:12px;background:var(--bg);padding:10px 12px;min-height:48px}
+label.chk{display:flex;gap:12px;align-items:center;min-height:44px}
+label.chk input{width:24px;height:24px;flex:none;accent-color:var(--track);margin:0}
+details summary{min-height:44px;display:flex;align-items:center;font-weight:500;cursor:pointer;color:var(--dim)}
+details summary::after{content:"";width:9px;height:9px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg) translateY(-3px);margin-left:10px}
+details[open] summary::after{transform:rotate(-135deg)}
+details .tools{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))}
+#toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;z-index:5;width:max-content;max-width:calc(100vw - 32px)}
+#toast button{border:0;background:none;color:inherit;font-weight:700;text-decoration:underline;min-height:40px;white-space:nowrap}
+/* ใบสรุป */
+#sum{padding-block:0 40px}
+#sum .big{background:var(--track);color:var(--on);display:grid;grid-template-columns:1.4fr 1fr 1fr;margin-inline:calc(50% - 50vw);padding:18px max(16px,calc(50vw - 344px)) 20px;gap:12px}
+#sum .big b{display:block;font-size:54px;line-height:1.05;font-weight:700;font-variant-numeric:tabular-nums}
+#sum .big div+div b{font-size:36px;line-height:1.57}
+#sum section{padding-top:18px}
+#ready{font-weight:600}
+#sum h2{font-size:20px;margin-bottom:6px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{text-align:left;font-weight:500;color:var(--dim);font-size:15px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line)}
+td button:disabled{text-decoration:none;color:inherit;cursor:default}
+td button{border:0;background:none;text-decoration:underline;min-height:36px;padding:0 6px;font-weight:600}
+.v{font-weight:600;color:var(--ok)}.v.bad{color:var(--bad)}
+#done{background:var(--okbg);border-radius:14px;padding:14px 16px;margin-top:18px}
+#done h2{margin:0}
+.gap{display:grid;gap:10px;margin-top:14px}
+@media(min-width:900px){
+ #work{height:100%;min-height:560px}
+ #cols{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(340px,1fr);align-items:stretch;min-height:0}
+ #left{position:static;background:#000;display:flex;flex-direction:column;justify-content:center}
+ #stage{max-width:min(100%,calc((100vh - 110px)*16/9))}
+ #panel{overflow-y:auto;padding-bottom:12px}
+}
+@media(max-width:899px) and (orientation:portrait){
+ #bar{padding-block:max(2px,env(safe-area-inset-top)) 2px}
+ #stage{max-width:min(100%,calc(max(170px,100svh - 455px)*16/9))}
+ #panel{padding-top:8px;gap:8px}
+ #r2{gap:7px!important}
+ #q{font-size:19px;line-height:1.25}
+ #hint{line-height:1.3;margin-top:-4px}
+ #ans button{min-height:52px;padding:3px 7px;gap:7px;line-height:1.25;font-size:15.5px}
+ @media(max-width:380px){#ans button{font-size:14.5px}}
+ #ans button:first-child{min-height:48px}
+ #ans button:first-child b{font-size:19px}
+ #ans button span{font-size:13px;line-height:1.25}
+ #next{position:sticky;bottom:max(8px,env(safe-area-inset-bottom));z-index:1;min-height:52px}
+ #next:disabled{display:none}
+}
+/* โทรศัพท์แนวนอน: ภาพซ้าย ปุ่มขวา ครบในจอเดียว */
+@media(orientation:landscape) and (max-height:520px){
+ #work{height:100svh;min-height:0;padding-bottom:0}
+ #bar{padding-block:0}#back{height:38px;padding:7px 10px}
+ #cols{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(300px,1fr);align-items:stretch;min-height:0}
+ #left{position:static;background:#000;display:flex;flex-direction:column;justify-content:center}
+ #stage{max-width:min(100%,calc((100svh - 72px)*16/9))}
+ #panel{overflow-y:auto;padding:6px max(12px,env(safe-area-inset-right)) 8px 12px;gap:6px}
+ #r1,#r1end,#r2,#r4,#r5{gap:6px!important}
+ #q,#now{font-size:18px;line-height:1.25}
+ #hint,#ans button:nth-child(n+3) span{display:none}
+ #ans button,#ans button.whole,#ans button:first-child{min-height:44px;padding:3px 8px;gap:8px;line-height:1.2;font-size:15px}
+ #ans button::before{width:28px;height:28px;font-size:15px}
+ #next{position:sticky;bottom:0;z-index:1;min-height:46px}
+ #next:disabled{display:none}
+ #r5 #cut{min-height:64px;padding:4px 12px;font-size:18px}#r5 #cut span{font-size:14px}
+ .plain{font-size:14px;padding-inline:6px;min-height:44px}
+ #sum .big{padding-block:8px}#sum .big b{font-size:34px}#sum .big div+div b{font-size:28px;line-height:1.3}
+ #done{margin-top:10px;padding-block:8px}
+ #tap{min-height:120px}#tap b{font-size:52px}
+}
+@media(prefers-reduced-motion:no-preference){#tap b.pop{animation:p .16s}@keyframes p{from{transform:scale(1.25)}}}
+
+#lanes small{display:block;font-size:14px}
+#lanes b.long{font-size:23px;min-width:0;white-space:nowrap}
+#lanes button:disabled{opacity:1;cursor:default}
+#cut{border:2px solid transparent;border-radius:18px;background:var(--whistle);color:#1f1512;font-weight:700;font-size:21px;line-height:1.3;padding:10px 14px;min-height:96px;touch-action:none}
+#cut span{display:block;font-size:16px;font-weight:500}
+#cut.quiet{background:none;border-color:var(--dim);color:inherit}
+#cut:disabled{background:var(--soft);color:var(--dim)}
+#now{font-size:22px;font-weight:600;line-height:1.3;font-variant-numeric:tabular-nums}
+#line s.seg{top:4px;bottom:4px;margin:0;width:auto;border-radius:4px;background:var(--badbg);color:var(--ink);font-size:12px;line-height:22px;text-align:center;text-decoration:none;overflow:hidden}
+#line s.seg.mine{background:var(--okbg)}
+#line s.seg.on{background:var(--track);color:var(--on)}
+#line s.seg.mine.on{background:var(--ok);color:var(--bg)}
+#line s.seg.no{background:none;border:1.5px dashed var(--field);color:var(--dim);line-height:19px}
+#nav .no{border-style:solid;color:var(--dim);text-decoration:line-through}
+#ans button.whole{line-height:1.25}
+#ans button.whole::before{border-radius:50%}
+#ans button.whole[aria-pressed=true]{border-color:var(--ink);background:var(--soft)}
+#ans button.whole[aria-pressed=true]::before{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.v.no{color:var(--dim)}
+#wait .plain{margin:6px 6px 0 0}
+#two{background:var(--soft);border-radius:12px;padding:10px 14px}
+#ans4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#ans4 button{min-height:52px;border:1.5px solid var(--field);border-radius:12px;background:var(--bg);font-weight:600;padding:4px 10px;line-height:1.3}
+#ans4 [aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
+#own{display:grid;gap:10px;margin-top:18px;border-top:1px solid var(--line);padding-top:18px}
+#own a{color:inherit;font-weight:600}
+#own .who{display:grid;grid-template-columns:1fr auto auto;gap:6px 8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+#own .who .plain{min-height:44px}
+#own .who input{grid-column:1/-1;font-size:14px}
+#err{background:var(--badbg);border-radius:12px;padding:10px 14px}
+</style>
+</head>
+<body>
+<main id="home" hidden>
+  <header><div class="wrap"><h1>นับดันพื้นจากคลิป</h1><p id="sub">แตะเลนที่จะตรวจ ทำค้างไว้แล้วกลับมาต่อได้</p></div></header>
+  <div id="lanes"></div>
+  <div id="how" class="wrap">
+    <h2>ทำสองรอบต่อหนึ่งคลิป</h2>
+    <ol>
+      <li><b>นับ:</b> ดูคลิปช้าครึ่งหนึ่ง แตะปุ่มเหลืองทุกครั้งที่ดันกลับขึ้นสุด ทั้งครั้งที่ถูกและผิด</li>
+      <li><b>ตรวจท่า:</b> หน้านี้เล่นวนให้ทีละครั้ง ถูก 1 ครั้งคือแขนตึง ลงถึง แล้วกลับมาแขนตึง กด A ถ้าถูก ถ้าผิดเลือก B ถึง E ได้มากกว่า 1 ข้อ</li>
+    </ol>
+    <div id="own" hidden></div>
+  </div>
+</main>
+
+<main id="work" hidden>
+  <div id="bar"><button id="back" aria-label="กลับไปหน้ารายการคลิป"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg></button><h1 id="ttl"></h1><span id="saved" role="status"></span></div>
+  <div id="cols">
+    <div id="left">
+      <div id="stage"><video id="vid" muted playsinline preload="auto" disablepictureinpicture disableremoteplayback></video><span id="tag"></span><button id="over"></button></div>
+      <div id="line" aria-hidden="true"><u></u><span></span></div>
+    </div>
+    <div id="panel">
+      <div id="r5">
+        <p id="now"></p>
+        <p class="dim">ดูจนจบคลิป ถ้าแอปตัดถูกแล้ว ไม่ต้องกดอะไร</p>
+        <button id="cut"></button>
+        <div class="tools"><button class="plain" id="notrep"></button></div>
+        <div class="tools"><button class="plain" id="rew5">ย้อน 3 วินาที</button><button class="plain" id="pause5">หยุดภาพ</button><button class="plain" data-speed></button></div>
+      </div>
+      <div id="r4">
+        <p id="q4" style="font-size:21px;font-weight:600;line-height:1.35"></p>
+        <p id="two"></p>
+        <div id="ans4"></div>
+        <p class="dim">ให้ทุกคนที่นับคลิปนี้ดูพร้อมกันแล้วตกลง ถ้ายังไม่ลงตัว ให้ครูพละชี้ขาด</p>
+        <button class="main" id="ok4">บันทึกผลที่ตกลง</button>
+        <div class="tools"><button class="plain" id="pause4">หยุดภาพ</button><button class="plain" data-speed></button></div>
+      </div>
+      <div id="r1">
+        <button id="tap"><b>0</b><span></span></button>
+        <div class="tools"><button class="plain" id="undo">ลบครั้งล่าสุด</button><button class="plain" id="rew">ย้อน 3 วินาที</button><button class="plain" data-speed></button></div>
+        <p class="dim">ถ้าขึ้นไม่สุดแล้วลงต่อ ให้แตะตอนเริ่มลงครั้งถัดไป</p>
+      </div>
+      <div id="r1end">
+        <p id="q1" style="font-size:24px;font-weight:600;line-height:1.35"></p>
+        <p class="dim" id="tip1">ถ้าตกหรือเกินไปครั้งสองครั้ง แก้ในรอบตรวจท่าได้ ไม่ต้องนับใหม่</p>
+        <button class="main" id="go2">ไปตรวจท่าทีละครั้ง</button>
+        <button class="plain" id="again">นับใหม่ตั้งแต่ต้น</button>
+      </div>
+      <div id="r2">
+        <p id="q"></p>
+        <p class="dim" id="hint">แตะ A ถ้าถูก ถ้าผิดเลือกได้มากกว่า 1 ข้อ</p>
+        <div id="ans"></div>
+        <input type="text" id="note" maxlength="60" placeholder="ผิดเพราะอะไร เช่น หลุดกล้อง" aria-label="เหตุผลอื่น">
+        <button class="main" id="next">ข้อถัดไป</button>
+        <div class="tools"><button class="plain" id="pause"></button><button class="plain" data-speed></button></div>
+        <label class="chk"><input type="checkbox" id="unsure">ไม่แน่ใจ ขอทำเครื่องหมายไว้</label>
+        <div id="nav"></div>
+        <details id="fix"><summary id="fixt">แก้ข้อนี้ (นับตก นับเกิน เวลาไม่ตรง)</summary>
+          <div class="tools"><button class="plain" id="add">เพิ่มครั้งตรงภาพนี้</button><button class="plain" id="del">ลบข้อนี้</button><button class="plain" id="early">เวลาเร็วขึ้น 0.1</button><button class="plain" id="late">เวลาช้าลง 0.1</button><button class="plain" id="whole">ดูทั้งคลิปอีกรอบ</button></div>
+        </details>
+      </div>
+    </div>
+  </div>
+</main>
+
+<main id="sum" class="wrap" hidden></main>
+<div id="toast" role="status" hidden><span></span><button></button></div>
+
+<script>
+{
+let CLIPS=[], me={};           // start = วินาทีที่เริ่มจับเวลาในคลิป
+const SECS=30, GAP=.3, KEY='pushup-count-1';
+/* ตัวเลือกบนหน้าจอเป็น A ถึง F ส่วน ล ต ข อ เป็นรหัสที่เก็บลงชีท ให้ตรงกับใบนับและในเล่ม */
+const ABC='ABCDEF';
+const WHY=[['ล','ลงไม่ถึง','ศอกไม่ถึง 90° หรือต้นแขนไม่ขนานพื้น'],['ต','ลำตัวไม่ตรง','สะโพกตกหรือโด่ง'],['ข','แขนไม่ตึง','ก่อนลง หรือขึ้นไม่สุด'],['อ','อื่น ๆ','เขียนสั้น ๆ']];
+const $=i=>document.getElementById(i), esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const vid=$('vid'); vid.muted=vid.defaultMuted=true;   // ไม่ใช้เสียง และเล่นเองบนโทรศัพท์ได้ง่ายกว่า
+const f1=x=>x.toFixed(1), r2=x=>Math.round(x*100)/100;
+const mark=t=>({t,v:'',r:[],q:false,n:''});
+const fresh=()=>({});
+let all=fresh(), clip=null, d=null, speed=.5, loop=null, blobs={}, view='home';
+
+/* ---------- เก็บงานค้าง ---------- */
+
+const K=(/[#&]k=([a-z0-9]{40})(?![a-z0-9])/.exec(location.hash)||[])[1]||'', EXEC='https://script.google.com/macros/s/AKfycbzAfzQT8L-hh1GtvDO-6yoKeEl2j0tUrp3by7L5SJK4NJK9HQx8bwQj5H0uxulrluH0/exec'; addEventListener('hashchange',()=>location.reload());   // กุญแจจากลิงก์ส่วนตัว ฝั่งชีทตรวจทุกครั้งที่เรียก
+/* ฝั่งชีทตอบเป็น JSON เสมอ ถ้ามี error ให้โยนเป็นข้อผิดพลาด */
+const call=async(fn,...a)=>{ if(!K)throw Object.assign(new Error('หน้านี้ต้องเปิดจากลิงก์ส่วนตัวที่ครูที่ปรึกษาส่งให้'),{told:1});
+  const stop=new AbortController(), t=setTimeout(()=>stop.abort(),180000); let x;
+  try{ const r=await fetch(EXEC,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({k:K,fn,a}),credentials:'omit',referrerPolicy:'no-referrer',redirect:'follow',cache:'no-store',signal:stop.signal}); x=JSON.parse(await r.text()) }
+  catch(e){ throw new Error('ระบบตอบกลับไม่ครบ') } finally{ clearTimeout(t) }
+  if(x&&x.error)throw Object.assign(new Error(x.error),{told:1,busy:x.busy}); return x };
+/* ถ้ามีคนส่งพร้อมกันจนต้องรอคิว หรือเน็ตสะดุด ลองใหม่เองอีก 2 ครั้ง ทุกคำสั่งที่ใช้ทำซ้ำได้โดยผลไม่ซ้อน */
+const calm=async(...a)=>{ for(let k=0;;k++)try{return await call(...a)}catch(e){ if(k>1||e.told&&!e.busy||navigator.onLine===false)throw e; await new Promise(r=>setTimeout(r,(1500+Math.random()*1500)*(k+1))) } };
+const dirty=new Set(); let pushT=0, pushing=null;
+const say=t=>{$('saved').textContent=t};
+const localKey=()=>KEY+':'+me.id;
+/* เก็บในเครื่องทันที แล้วส่งขึ้นชีทหลังหยุดกด 1.2 วินาที ถ้าเน็ตหลุดจะลองใหม่เอง */
+function save(){ if(!clip)return; d.at=Date.now(); try{localStorage.setItem(localKey(),JSON.stringify(all))}catch(e){} dirty.add(clip.code); say('กำลังเก็บ'); clearTimeout(pushT); pushT=setTimeout(push,1200) }
+function push(){ clearTimeout(pushT); return pushing=pushing||(async()=>{ try{ for(const c of[...dirty]){dirty.delete(c);try{await call('saveDraft',c,JSON.stringify(all[c]))}catch(e){dirty.add(c);throw e}} say('เก็บแล้ว') }
+  catch(e){ say(e.told?e.message:'เน็ตหลุด เก็บในเครื่องไว้ก่อน'); pushT=setTimeout(push,8000) } finally{pushing=null} if(dirty.size&&!pushT)push() })() }
+/* งานเริ่มต้นของแต่ละคลิป ช่วงที่แอปตัดมาเป็นข้อให้เลย  s=ลำดับช่วงของแอป sp=แยกออกมา ไม่มี s=เพิ่มเอง v:'no'=ไม่ใช่ 1 ครั้ง */
+const seg0=(c,i)=>({...mark(c.seg[i][1]),a:c.seg[i][0],s:i}), begin=c=>({stage:1,src:c.src,marks:c.seg?c.seg.map((_,i)=>seg0(c,i)):[]});
+const app=()=>Boolean(clip&&clip.seg), real=x=>x.marks.filter(m=>m.v!=='no');
+/* งานค้างมีสองที่ ใช้อันที่ใหม่กว่า */
+function load(docs){ let x={}; try{x=JSON.parse(localStorage.getItem(localKey())||me.was&&localStorage.getItem(KEY+':'+me.was)||'{}')||{}}catch(e){} all={};
+  for(const c of CLIPS){ const a=docs[c.code]; let b=x[c.code]; if(b&&(b.src||'tap')!==c.src)b=null;   // ช่วงถูกเปลี่ยนไฟล์แล้ว
+    if(b&&b.sent&&!(a&&a.sent)){delete b.sent}   // ผลถูกลบจากชีท คำตอบในเครื่องยังอยู่ กดส่งใหม่ได้
+    all[c.code]=b&&Array.isArray(b.marks)&&(!a||(b.at||0)>(a.at||0))?b:a||begin(c); if(all[c.code]===b&&b.marks.length)dirty.add(c.code) }
+  if(dirty.size)push() }
+/* ---------- หน้าแรก ---------- */
+function show(v){ view=v; for(const i of['home','work','sum'])$(i).hidden=i!==v; if(v!=='work'){vid.pause();loop=null} scrollTo(0,0) }
+const once=()=>me.own&&me.counts;   // ครูที่ปรึกษาที่นับด้วย ส่งแล้วแก้ไม่ได้ เพราะเห็นผลของคนอื่นแล้ว
+const left=x=>x.marks.filter(m=>!m.v).length;
+function home(){
+  show('home');
+  $('lanes').innerHTML=CLIPS.map(c=>{const x=all[c.code],n=x.marks.length;
+    const s=me.own&&c.diffs.length?['ต้องดูซ้ำ '+c.diffs.length+' ข้อ','ส่งแล้ว '+c.n+' จาก '+c.total+' คน'+(c.n<c.total?' รอครบก่อนก็ได้':' เปิดดูพร้อมกันแล้วตกลง'),'ดูซ้ำ']:me.own&&c.n&&c.state?['ส่งแล้ว '+c.n+' จาก '+c.total+' คน',c.ref!==''?'ค่าอ้างอิง '+c.ref+' ครั้ง'+(c.n<c.total?' อาจเปลี่ยนถ้ามีคนส่งเพิ่ม':''):c.state,me.counts?'ดูผล':'ลองนับ']:x.sent?['ส่งแล้ว','ถูก '+x.marks.filter(m=>m.v==='ok').length+' จาก '+real(x).length+' ครั้ง','ดูผล']:c.seg&&x.stage<3?[x.at?'ดูค้างไว้':'ยังไม่ตรวจ','แอปตัดมาให้ '+c.seg.length+' ช่วง',x.at?'ทำต่อ':'เริ่ม']:c.seg?['ดูครบแล้ว '+real(x).length+' ครั้ง',left(x)?'เหลือตรวจท่า '+left(x)+' ข้อ':'รอกดส่ง','ทำต่อ']:x.stage<3?['ยังไม่นับ',n?'นับค้างไว้ '+n+' ครั้ง':'คลิป 30 วินาที','เริ่ม']:['นับแล้ว '+n+' ครั้ง',left(x)?'เหลือตรวจท่า '+left(x)+' ข้อ':'รอกดส่ง','ทำต่อ'];
+    return `<button data-c="${c.code}" class="${x.sent?'sent':''}"><b${c.code.length>4?' class="long"':''}>${c.code}</b><span><strong>${s[0]}</strong>${s[1]}<small data-ready="${c.code}"></small></span><i>${s[2]}</i></button>`}).join('');
+  $('lanes').querySelectorAll('button').forEach(b=>{b.style.paddingInline='max(16px,calc(50vw - 344px))';b.onclick=()=>open(b.dataset.c)});
+  own(); clip=null; ahead();
+}
+
+/* คัดลอกลิงก์ ถ้าเครื่องไม่ให้คัดลอก แสดงลิงก์ไว้ให้เลือกเอง */
+function copyText(b,t){ let i=b.parentNode.querySelector('input'); if(!i){i=document.createElement('input');i.type='text';i.readOnly=true;b.parentNode.append(i)} i.value=t; i.focus(); i.select(); i.setSelectionRange(0,t.length);
+  let ok=false; try{ok=document.execCommand('copy')}catch(e){} b.textContent=ok?'คัดลอกแล้ว':'คัดลอกจากช่องล่าง'; if(ok)i.remove() }
+function own(){ const o=$('own');
+  if(CLIPS.some(c=>c.seg))document.querySelector('#how ol').innerHTML='<li><b>ดูทั้งคลิป:</b> แอปตัดมาให้แล้ว แต่ละครั้งเริ่มและจบตอนแขนเหยียดสุด ถ้าถูกแล้วไม่ต้องกดอะไร ถ้าพลาดค่อยเพิ่มครั้งที่ตก แยกช่วงที่รวมสองครั้ง (ขึ้นไม่สุดแล้วลงต่อ นับเป็นสองครั้ง) หรือกดว่าไม่ใช่ 1 ครั้ง</li><li><b>ตรวจท่า:</b> หน้านี้เล่นวนให้ทีละครั้ง ถูก 1 ครั้งคือแขนตึง ลงถึง แล้วกลับมาแขนตึง กด A ถ้าถูก ถ้าผิดเลือก B ถึง E ได้มากกว่า 1 ข้อ</li>'; const sent=CLIPS.filter(c=>all[c.code].sent).length; $('sub').textContent=me.own&&!me.counts?'โหมดครูที่ปรึกษา ลองนับได้ ผลของคุณไม่ถูกนำไปคิด':'คุณนับในชื่อ “'+me.name+'” '+(!CLIPS.length?'':sent===CLIPS.length?'ส่งครบทุกคลิปแล้ว ขอบคุณครับ':(sent?'ส่งแล้ว '+sent+' จาก '+CLIPS.length+' คลิป แตะคลิปถัดไปได้เลย':'แตะคลิปแรกได้เลย')+' ทำค้างไว้แล้วกลับมาต่อได้');
+  if(!CLIPS.length)$('lanes').innerHTML='<div class="wrap" style="color:var(--on);padding-block:24px;font-size:19px">'+(me.own?(me.waiting.length?'ยังไม่มีคลิปที่พร้อมให้นับ ดูด้านล่าง':'ยังไม่มีคลิปในโฟลเดอร์'):'ยังไม่มีคลิปให้นับ')+'</div>';
+  o.hidden=!me.own; if(!me.own)return; const big=CLIPS.filter(c=>c.size>30*1048576), none=me.waiting.filter(w=>!w.why).map(w=>w.code);
+  o.innerHTML=(me.counts?'<p id="first"><b>คุณเป็นผู้นับด้วย</b><br>นับและส่งให้ครบก่อนเปิดชีทหรือดูผลของแอป แต่ละคลิปส่งได้ครั้งเดียว</p>':'<p id="first">ถ้าคุณอยากนับด้วย ใส่อีเมลโรงเรียนของตัวเองในแท็บ “ผู้นับ” อีก 1 แถว</p>')+(me.people.length<me.min?`<p id="err">มีผู้นับ ${me.people.length} คน ต้องมีอย่างน้อย ${me.min} คนจึงจะได้ค่าอ้างอิง เพิ่มในแท็บ “ผู้นับ” คนละ 1 แถว ใส่แค่หน้าที่ก็ได้ แล้วกดอ่านใหม่</p>`:'')+(me.people.length?`<div id="team"><b>ลิงก์ของแต่ละคน ส่งให้เจ้าตัวคนเดียว</b>${me.people.map((p,i)=>`<div class="who"><span>${esc(p.name)}<br><small>ส่งแล้ว ${p.done} จาก ${CLIPS.length} คลิป</small></span>${p.link?`<button class="plain" data-copy="${i}">คัดลอกลิงก์</button><button class="plain" data-new="${i}">เปลี่ยนลิงก์</button>`:'<small>ใช้หน้านี้นับได้เลย</small>'}</div>`).join('')}</div>`:'')+(me.noUrl?'<p>ยังไม่รู้ลิงก์เว็บ วางลิงก์ที่ลงท้ายด้วย /exec ในแท็บ “ผู้นับ” แถว “ลิงก์เว็บ” แล้วกดอ่านใหม่</p>':'')+(me.waiting.length?`<div id="wait"><b>ยังไม่เปิดให้นับ ${me.waiting.length} คลิป</b>${me.waiting.filter(w=>w.why).map(w=>`<p>${esc(w.code)}: ${esc(w.why)}<br>${w.runs.map(x=>`<button class="plain" data-pick="${esc(w.code)}" data-id="${esc(x[0])}">รอบ ${esc(x[1])}</button>`).join('')}</p>`).join('')}${none.length?`<p>ยังไม่มีไฟล์ช่วงเวลาจากแอป: ${none.map(esc).join(', ')}</p><button class="plain" id="tapall">ให้แตะนับเองแทน ${none.length} คลิปนี้</button>`:''}</div>`:'')+me.bad.map(b=>`<p>${esc(b)}</p>`).join('')+(big.length?`<p>มี ${big.length} คลิปที่ใหญ่เกิน 30 MB ย่อเป็น 720p แล้วจะโหลดเร็วขึ้น</p>`:'')+`<p><a href="${esc(me.folder)}" target="_blank" rel="noopener">เปิดโฟลเดอร์ใส่คลิป</a></p><button class="plain" id="refresh">ใส่คลิปเพิ่มแล้ว อ่านใหม่</button>`;
+  $('refresh').onclick=start;
+  o.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>copyText(b,me.people[b.dataset.copy].link));
+  const run=async(b,...a)=>{ b.disabled=true; try{await calm(...a);start()}catch(e){toast(e.message||'บันทึกไม่ได้ ลองอีกครั้ง');b.disabled=false} };
+  o.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>run(b,'pickRun',b.dataset.pick,b.dataset.id));
+  o.querySelectorAll('[data-new]').forEach(b=>b.onclick=()=>{ if(!b.dataset.sure){b.dataset.sure=1;b.textContent='ลิงก์เดิมจะใช้ไม่ได้ กดอีกครั้ง';return} run(b,'newLink',me.people[b.dataset.new].id) });
+  if($('tapall'))$('tapall').onclick=e=>{ const b=e.currentTarget; if(!b.dataset.sure){b.dataset.sure=1;b.textContent='กดอีกครั้งเพื่อยืนยัน';return} run(b,'openTap') } }
+
+
+/* ---------- เปิดคลิป ---------- */
+
+/* ---------- โหลดคลิป ----------
+   ดึงทีละส่วนพร้อมกัน WAYS ส่วน คลิปที่เปิดดูอยู่ได้คิวก่อนเสมอ ว่างเมื่อไรค่อยโหลดคลิปถัดไปรอไว้
+   เก็บไว้ในเครื่องแค่ 2 คลิป ส่วนที่โหลดแล้วเก็บเป็น Blob ไม่ค้างในหน่วยความจำของหน้า */
+const WAYS=3, jobs={}; let want=null, busy=0;
+const mb=n=>n/1048576>=10?Math.round(n/1048576):f1(n/1048576);
+const nextClip=()=>{ const i=clip?CLIPS.indexOf(clip):-1, need=c=>!all[c.code].sent; return [...CLIPS.slice(i+1),...CLIPS.slice(0,Math.max(i,0))].find(c=>c!==clip&&need(c)) };
+function job(code){ if(jobs[code])return jobs[code]; const c=CLIPS.find(x=>x.code===code), n=Math.ceil(c.size/me.piece);
+  const j=jobs[code]={c,n,parts:Array(n),todo:[...Array(n).keys()],got:0,on:0,t:Date.now()}; j.done=new Promise((ok,no)=>{j.ok=ok;j.no=no}); j.done.catch(()=>{}); return j }
+function drop(keep){ for(const k in jobs)if(!keep.includes(k)){ jobs[k].dead=1; if(vid.dataset.got===k){vid.removeAttribute('src');vid.load();vid.dataset.got=''} if(jobs[k].url)URL.revokeObjectURL(jobs[k].url); delete jobs[k] } }
+function pump(){ const w=jobs[want]; while(w&&w.todo.length&&w.on<WAYS)piece(w,w.todo.shift()); if(w&&!w.url)return;
+  while(busy<WAYS-1){ const j=Object.values(jobs).find(x=>x.todo.length); if(!j)return; piece(j,j.todo.shift()) } }
+async function piece(j,i){ busy++; j.on++; try{ for(let k=0;;k++)try{
+      const x=await call('getPiece',j.c.code,i,j.c.size), b=atob(x.b), u=new Uint8Array(b.length); for(let m=0;m<b.length;m++)u[m]=b.charCodeAt(m);
+      if(j.dead)return; j.parts[i]=new Blob([u]); j.got+=u.length; if(x.slow&&me.own&&!me.warned){me.warned=1;toast('โหลดได้แต่ช้า เพราะยังไม่ได้เพิ่มบริการ Drive API')} break
+    }catch(e){ if(j.dead)return; if(k>3||e.told&&!e.busy)throw e; await new Promise(r=>setTimeout(r,(1200+Math.random()*900)*(k+1))) }
+    if(j.parts.filter(Boolean).length===j.n){ const type=j.c.kind==='mov'&&vid.canPlayType('video/quicktime')?'video/quicktime':'video/mp4'; j.url=URL.createObjectURL(new Blob(j.parts,{type})); j.parts=[]; j.secs=Math.round((Date.now()-j.t)/1000); j.ok(j.url) }
+  }catch(e){ j.dead=1; if(jobs[j.c.code]===j)delete jobs[j.c.code]; j.no(e) }finally{ busy--; j.on--; paint(j); pump() } }
+function paint(j){ if(j.dead)return; const pc=Math.round(j.got/j.c.size*100);
+  if(view==='work'&&clip&&clip.code===j.c.code&&vid.dataset.got!==j.c.code&&!j.url)cover(`กำลังโหลดคลิป ${mb(j.got)} จาก ${mb(j.c.size)} MB`,null,pc);
+  const s=document.querySelector(`[data-ready="${j.c.code}"]`); if(s)s.textContent=j.url?'โหลดไว้แล้ว เปิดดูได้ทันที':`กำลังเตรียมคลิป ${pc}%` }
+/* เปิดดูตอนนี้ */
+function fetchClip(code){ want=code; const n=nextClip(); drop([code,n&&n.code]); const j=job(code); paint(j); pump(); return j.done }
+/* โหลดรอ: หน้าแรกเตรียมคลิปที่น่าจะเปิดต่อไป ตอนดูอยู่เตรียมคลิปถัดไปหลังคลิปนี้โหลดครบ */
+function ahead(){ const n=nextClip(), here=view==='work'&&clip?clip.code:null; if(here&&!(jobs[here]&&jobs[here].url))return;
+  if(!here)want=null; drop([here,n&&n.code]); if(n){job(n.code);pump()} for(const k in jobs)paint(jobs[k]) }
+const PLAY='<svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg>';
+function cover(text,fn,pc){ const o=$('over'); o.hidden=!text; o.innerHTML=(fn?PLAY:'')+(text?`<span>${esc(text)}</span>`:'')+(pc>=0?`<em><i style="width:${pc}%"></i></em>`:''); o.disabled=!fn; o.onclick=fn||null }
+async function open(code){
+  clip=CLIPS.find(c=>c.code===code); d=all[code]; $('saved').textContent='';
+  if(me.own&&clip.diffs.length)d={stage:4,marks:[]};
+  else   if(d.sent||(d.stage>2&&!left(d)))return summary();
+  show('work'); loop=null; vid.pause(); vid.dataset.got=jobs[code]&&jobs[code].url&&vid.src===jobs[code].url?code:'';cover('กำลังโหลดคลิป');
+  layout(); if(d.stage===2)return ended(); $('panel').style.visibility='hidden';
+  try{ const u=await fetchClip(code); if(clip.code!==code||view!=='work')return;
+    if(vid.src!==u){vid.src=u;await new Promise((ok,no)=>{vid.onloadedmetadata=ok;vid.onerror=()=>no(new Error('เปิดคลิปไม่ได้'));vid.load()})}
+    if(!vid.videoWidth)throw new Error('ไม่มีภาพ');
+    vid.dataset.got=code; const j=jobs[code]; if(me.own&&j&&j.secs>8&&!j.told){j.told=1;toast(`โหลด ${mb(j.c.size)} MB ใช้ ${j.secs} วินาที`)} ahead();
+  }catch(e){ if(!clip||clip.code!==code||view!=='work')return; vid.removeAttribute('src'); return cover(/เปิดคลิป|ไม่มีภาพ/.test(e.message)?'เครื่องนี้เล่นคลิปนี้ไม่ได้ ให้ลองเครื่องอื่น หรือย่อคลิปใหม่':(e.told?e.message:'เน็ตไม่ถึง')+' แตะเพื่อลองใหม่',()=>open(code)) }
+  $('panel').style.visibility=''; if(d.stage===4)return review(0); if(app()&&vid.duration&&d.marks.length&&vid.duration+.2<Math.max(...clip.seg.map(x=>x[3]),0)){$('panel').style.visibility='hidden';return cover('คลิปนี้สั้นกว่าช่วงที่แอปตัดไว้ แจ้งครูที่ปรึกษา')} if(app()&&d.stage===1)return watch(); if(d.stage===1)round1(); else ask(Math.max(0,d.marks.findIndex(m=>!m.v)));
+}
+const at=()=>d.stage===1&&app()?5:d.stage;
+const PANE={r4:4,r5:5,r1:1,r1end:2,r2:3};
+function layout(){ for(const i in PANE)$(i).hidden=at()!==PANE[i];
+  for(const i in PANE)$(i).style.cssText=$(i).hidden?'':'display:flex;flex-direction:column;gap:10px;'+(PANE[i]<2?'flex:1':'');
+  $('ttl').textContent=clip.code+(d.stage===4?' ตกลงผล':d.stage===3?' รอบ 2 ตรวจท่า':app()?' รอบ 1 ดูทั้งคลิป':' รอบ 1 นับ'); marksLine(); speeds() }
+function marksLine(){ if(clip.seg&&d.stage!==4)return $('line').lastElementChild.innerHTML=d.marks.map((m,i)=>`<s class="seg ${m.v==='no'?'no':m.s==null||m.sp?'mine':''}" style="left:${m.a/SECS*100}%;width:${(m.t-m.a)/SECS*100}%">${i+1}</s>`).join(''); $('line').lastElementChild.innerHTML=d.marks.map(m=>`<s class="${m.v==='ok'?'ok':''}" style="left:${m.t/SECS*100}%"></s>`).join('') }
+function speeds(){ document.querySelectorAll('[data-speed]').forEach(b=>{b.textContent='เร็ว '+speed+' เท่า';b.onclick=()=>{speed=speed===.5?.25:speed===.25?1:.5;vid.playbackRate=speed;speeds()}}) }
+const rel=()=>vid.currentTime-(clip.start||0);
+async function play(){ vid.playbackRate=speed; try{await vid.play();cover('');}catch(e){cover('แตะเพื่อเล่น',play)} btnPause() }
+function seek(t){ vid.currentTime=Math.max(0,t) }
+
+/* ---------- ครูที่ปรึกษา: ดูซ้ำข้อที่ผลยังไม่ลงตัว ---------- */
+/* ---------- รอบ 1 แบบแอปตัดมาให้: ดูทั้งคลิปแล้วแก้ช่วงที่พลาด ---------- */
+let seen5='';
+function watch(){ layout(); loop=null; seen5=''; seek(clip.start+Math.min(d.pos||0,SECS-1)); watchUI(); cover(d.pos?'แตะเพื่อดูต่อ':'แตะเพื่อดูทั้งคลิป',()=>{play();loop={kind:1}}) }
+/* ตอนนี้อยู่ในครั้งไหน (in) ครั้งล่าสุดที่จบไป (last) */
+function spot(){ const t=r2(rel()), i=d.marks.findIndex(m=>t>=m.a&&t<m.t); let l=-1; d.marks.forEach((m,k)=>{if(m.t<=t)l=k}); return{t,i,l} }
+const mineOf=m=>m.s==null?'add':m.sp?'split':'';
+function watchUI(){ const {i,l}=spot(), k=i>=0?i:l, m=d.marks[k], key=[i,l,d.marks.length,m&&m.v,!!loop].join(); if(key===seen5)return; seen5=key;
+  const x=d.marks[i], b=$('cut'), w=$('notrep');
+  $('now').textContent=i<0?'ช่วงพัก แอปไม่ได้ตัดเป็นครั้ง':'ครั้งที่ '+(i+1)+(x.v==='no'?' (ไม่ใช่ 1 ครั้ง)':mineOf(x)?' (คุณแก้ไว้)':'');
+  b.className=x?'quiet':''; b.disabled=!loop||Boolean(x&&x.v==='no'); b.innerHTML=x?'แยกเป็น 2 ครั้ง<span>ถ้าแอปรวมสองครั้ง แตะตอนขึ้นสูงสุดตรงกลาง</span>':'เพิ่มครั้งที่แอปตกไป<span>ถ้าเห็นคนลงแล้วขึ้นในช่วงนี้ แตะตอนขึ้นสุด</span>';
+  w.disabled=!m||!loop; w.textContent=!m?'ไม่ใช่ 1 ครั้ง':m.v==='no'?'ครั้งที่ '+(k+1)+' ใช่ 1 ครั้งแล้ว':mineOf(m)==='add'?'ลบครั้งที่ '+(k+1)+' ที่เพิ่มไว้':mineOf(m)==='split'?'เลิกแยกครั้งที่ '+(k+1):'ครั้งที่ '+(k+1)+' ไม่ใช่ 1 ครั้ง'; w.dataset.k=k;
+  [...$('line').lastElementChild.children].forEach((e,n)=>e.classList.toggle('on',n===i)) }
+function after(text,was){ save(); marksLine(); seen5=''; if(d.stage===1)watchUI(); toast(text,was) }
+/* แยกช่วง i ที่วินาที t */
+/* แต่ละช่วงคือ [รอยตัดเริ่ม, รอยตัดจบ, เริ่มลง, กลับขึ้น] แตะตอนแขนเหยียดก่อนเริ่มลงหรือหลังกลับขึ้น = รอยต่อที่ตัดไว้แล้ว ไม่แยกให้ เว้นแต่ยืนยันว่ามีครั้งที่ตก */
+function split(i,t,sure){ const m=d.marks[i], z=m&&m.s!=null&&!m.sp&&m.v!=='no'&&clip.seg[m.s];
+  if(z&&!sure&&(t<z[2]+.1||t>z[3]-.1)){ toast('ตรงนี้แขนเหยียดอยู่ แอปตัดไว้ให้แล้ว',0,'มีครั้งที่ตก',()=>{ const p=i?d.marks[i-1].t:0; if(t<z[2]&&m.a-p>=.8)addAt(i,p,m.a); else if(split(i,t,1)&&d.stage===3)ask(i) }); return false }
+  if(!m||m.v==='no'||t-m.a<.3||m.t-t<.3){toast('แยกตรงนี้ไม่ได้ ใกล้ขอบของช่วงเกินไป');return false}
+  const was=copy(), o=m.s==null?{}:{s:m.s,sp:1}; d.marks.splice(i,1,{...mark(t),a:m.a,...o},{...mark(m.t),a:t,...o}); after('แยกเป็นครั้งที่ '+(i+1)+' กับ '+(i+2)+' แล้ว',was); return true }
+/* เลิกแก้ช่วง k: ครั้งที่เพิ่มเองถูกลบ ช่วงที่แยกกลับเป็นของแอปเหมือนเดิม คืนลำดับที่ควรไปต่อ */
+function unfix(k){ const m=d.marks[k], was=copy(); if(mineOf(m)==='add'){d.marks.splice(k,1);after('ลบครั้งที่เพิ่มไว้แล้ว',was);return k}
+  const f=d.marks.findIndex(x=>x.s===m.s); d.marks=d.marks.filter(x=>x.s!==m.s); d.marks.splice(f,0,seg0(clip,m.s)); after('กลับเป็นช่วงเดิมของแอปแล้ว',was); return f }
+$('cut').onpointerdown=e=>{ e.preventDefault(); if($('cut').disabled)return; const {t,i,l}=spot(); if(i>=0)return void split(i,t);
+  const a=l>=0?d.marks[l].t:0; if(t>SECS)return; if(t-a<.5)return toast('ตรงนี้เพิ่งจบครั้งก่อนหน้า ถ้ามีครั้งที่ตกไป ให้แตะตอนครั้งนั้นดันขึ้นสุด');
+  addAt(l+1,a,t) };
+function addAt(k,a,t){ const was=copy(); d.marks.splice(k,0,{...mark(t),a}); after('เพิ่มเป็นครั้งที่ '+(k+1)+' แล้ว',was); if(d.stage===3)ask(k) }
+$('notrep').onclick=()=>{ const k=+$('notrep').dataset.k, m=d.marks[k]; if(!m)return; if(mineOf(m))return void unfix(k); const was=copy(), on=m.v==='no'; Object.assign(m,{v:on?'':'no',r:[],n:'',q:false}); after('ครั้งที่ '+(k+1)+(on?' กลับมาเป็น 1 ครั้งแล้ว':' ไม่ใช่ 1 ครั้ง'),was) };
+$('rew5').onclick=()=>{seek(clip.start+Math.max(0,rel()-3));watchUI()}; $('pause5').onclick=()=>toggle();
+$('whole').onclick=()=>{d.stage=1;d.pos=0;save();open(clip.code)};
+let pick4='';
+const ANS4=['ถูก',...WHY.map(w=>w[0]),'ไม่นับ'];
+function review(i){ const m=clip.diffs[i]; if(!m){clip.diffs=[];return start()} pick4=''; if(i===0)speed=.5; layout();
+  loop={kind:2,a:clip.start+m.a,b:clip.start+m.b}; seek(Math.max(0,loop.a)); play();
+  $('q4').textContent=`ข้อที่ต้องดูซ้ำ ${i+1} จาก ${clip.diffs.length} วินาทีที่ ${f1(m.t)}`+(m.kind==='add'?' ช่วงนี้แอปไม่ได้ตัดเป็นครั้ง':'');
+  const word=c=>WHY.find(w=>w[0]===c)[1], line=v=>{ const g=m.votes.filter(x=>x[1]===v), no=m.kind==='seg'?'ไม่ใช่ 1 ครั้ง':m.kind==='add'?'ไม่ได้เพิ่มหรือแยก':v; return g.length?`<b>${v==='ไม่ได้นับ'?no:v} ${g.length} คน:</b> ${g.map(x=>esc(x[0])+(x[2].length?' ('+x[2].map(word).join(', ')+')':'')).join(', ')}`:'' };
+  $('two').innerHTML=['ถูก','ผิด','ไม่ได้นับ'].map(line).filter(Boolean).join('<br>');
+  const draw=()=>{ $('ans4').innerHTML=ANS4.map((a,k)=>`<button aria-pressed="${pick4===a||/^ผิด/.test(pick4)&&k%5&&pick4.includes(a)}">${ABC[k]} ${k===0?'ถูก':k===5?'ไม่ใช่ 1 ครั้ง':'ผิด '+WHY[k-1][1]}</button>`).join('');
+    [...$('ans4').children].forEach((b,k)=>b.onclick=()=>{ if(k%5===0)pick4=ANS4[k]; else{const set=/^ผิด/.test(pick4)?pick4.slice(3).split('').filter(Boolean):[],w=ANS4[k]; const n=set.includes(w)?set.filter(x=>x!==w):[...set,w]; pick4=n.length?'ผิด'+n.join(''):''} draw() }); $('ok4').disabled=!pick4 };
+  draw();
+  $('ok4').onclick=async()=>{ $('ok4').disabled=true; try{await calm('saveAgreed',clip.code,m.key,pick4);review(i+1)}catch(e){toast(e.message||'บันทึกไม่ได้ ลองอีกครั้ง');$('ok4').disabled=false} } }
+$('pause4').onclick=()=>toggle();
+/* ---------- รอบ 1 นับ ---------- */
+function round1(){ layout(); const from=d.marks.length?d.marks.at(-1).t:-2.2; loop=null; seek(clip.start+from); tapText();
+  cover(d.marks.length?'แตะเพื่อนับต่อ':'แตะเพื่อเริ่มคลิป',()=>{play();loop={kind:1}}) }
+function tapText(){ const b=$('tap'), t=rel(), on=loop&&t>=0&&t<SECS; b.disabled=!on; b.firstElementChild.textContent=d.marks.length;
+  b.lastElementChild.textContent=on?'แตะเมื่อขึ้นสุด':t<0?'รอเริ่มจับเวลา':'กดเล่นคลิปก่อน'; $('undo').disabled=!d.marks.length }
+function count(){ if($('tap').disabled||d.stage!==1||vid.paused)return; const t=r2(rel()), last=d.marks.at(-1); if(last&&t-last.t<GAP)return;
+  d.marks.push(mark(t)); const n=$('tap').firstElementChild; tapText(); n.classList.remove('pop'); void n.offsetWidth; n.classList.add('pop'); marksLine(); save() }
+$('tap').onpointerdown=e=>{e.preventDefault();count()};
+addEventListener('keydown',e=>{ if(view!=='work'||/INPUT|TEXTAREA/.test(e.target.tagName))return;
+  if(e.code==='Space'){ if(d.stage===1&&app()){ if(e.target.tagName!=='BUTTON'&&loop){e.preventDefault();toggle()} } else if(d.stage===1&&loop){e.preventDefault();if(!e.repeat)count()} else if(d.stage===3&&e.target.tagName!=='BUTTON'&&e.target.tagName!=='SUMMARY'){e.preventDefault();toggle()} }
+  else if(d.stage===3&&/^Key[A-F]$/.test(e.code)&&!e.metaKey&&!e.ctrlKey&&!e.altKey){ const b=$('ans').children[e.code.charCodeAt(3)-65]; if(b&&!e.repeat)b.click() }
+  else if(d.stage===3&&/^[1-6]$/.test(e.key))$('ans').children[e.key-1]&&$('ans').children[e.key-1].click(); });
+$('undo').onclick=()=>{d.marks.pop();tapText();marksLine();save()};
+$('rew').onclick=()=>{const t=Math.max(-2.2,rel()-3);d.marks=d.marks.filter(m=>m.t<=t);seek(clip.start+t);tapText();marksLine();save()};
+function ended(){ d.stage=2; loop=null; vid.pause(); save(); layout(); cover(''); $('panel').style.visibility=''; const n=real(d).length;
+  $('q1').textContent=n?'นับได้ '+n+' ครั้งใน 30 วินาที':'ยังไม่ได้แตะเลยสักครั้ง'; $('go2').hidden=!n; $('again').className=n?'plain':'main'; const c=app(); $('again').textContent=c?'ดูทั้งคลิปอีกรอบ':'นับใหม่ตั้งแต่ต้น'; $('tip1').textContent=c?'แอปตัดมา '+clip.seg.length+' ช่วง คุณแก้ '+fixes()+' จุด ในรอบต่อไปยังแก้ช่วงได้':'ถ้าตกหรือเกินไปครั้งสองครั้ง แก้ในรอบตรวจท่าได้ ไม่ต้องนับใหม่'; if(c){d.pos=0;$('q1').textContent=n?'ดูครบแล้ว มี '+n+' ครั้ง':'ยังไม่มีครั้งไหนเลย'} }
+const fixes=()=>{ const s=new Set(d.marks.filter(m=>m.sp).map(m=>m.s)); return s.size+d.marks.filter(m=>m.s==null||m.v==='no').length };
+$('again').onclick=()=>{if(!app())d.marks=[];d.stage=1;save();open(clip.code)};
+$('go2').onclick=()=>{d.stage=3;save();open(clip.code)};
+
+/* ---------- รอบ 2 ตรวจทีละครั้ง ---------- */
+let cur=0;
+function ask(i){ cur=Math.min(Math.max(i,0),d.marks.length-1); d.stage=3; layout();
+  if(!d.marks.length){d.stage=1;return round1()}
+  const m=d.marks[cur], p=cur?d.marks[cur-1].t:0;
+  loop={kind:2,a:clip.start+Math.max(-.3,m.a!=null?m.a-.1:p-.5),b:clip.start+m.t+(m.a!=null?.1:.45)}; seek(loop.a); play(); drawQ() }
+function drawQ(){ const m=d.marks[cur], n=d.marks.length;
+  $('nav').innerHTML=d.marks.map((x,i)=>`<button class="${x.v}" aria-current="${i===cur}" aria-label="ครั้งที่ ${i+1}">${i+1}${x.q?'?':''}</button>`).join('');
+  [...$('nav').children].forEach((b,i)=>b.onclick=()=>ask(i)); const c=$('nav').children[cur]; $('nav').scrollLeft=c.offsetLeft-$('nav').clientWidth/2+22;
+  $('q').textContent=`ครั้งที่ ${cur+1} จาก ${n} ทำถูกท่าไหม`;
+  $('ans').innerHTML=`<button data-k="A" aria-pressed="${m.v==='ok'}"><b>ถูก</b></button>`+WHY.map((w,i)=>`<button data-k="${ABC[i+1]}" aria-pressed="${m.r.includes(w[0])}"><div><b>${w[1]}</b><span>${w[2]}</span></div></button>`).join('')+(app()&&!mineOf(m)?`<button class="whole" data-k="F" aria-pressed="${m.v==='no'}"><div><b>ไม่ใช่ 1 ครั้ง</b><span>แอปตัดพลาด</span></div></button>`:'');
+  [...$('ans').children].forEach((b,i)=>b.onclick=()=>pick(i));
+  $('note').hidden=!m.r.includes('อ'); $('note').value=m.n; $('unsure').checked=m.q;
+  const rest=left(d); if(app()){ const o=mineOf(m); $('fixt').textContent='แก้ช่วงนี้ (รวมสองครั้ง หรือมีครั้งที่ตก)'; $('add').textContent='แยกเป็น 2 ครั้งตรงภาพนี้'; $('add').disabled=m.v==='no'; $('del').hidden=!o; $('del').textContent=o==='add'?'ลบครั้งที่เพิ่มไว้':'เลิกแยกช่วงนี้' } else { $('fixt').textContent='แก้ข้อนี้ (นับตก นับเกิน เวลาไม่ตรง)'; $('add').textContent='เพิ่มครั้งตรงภาพนี้'; $('add').disabled=false; $('del').hidden=false; $('del').textContent='ลบข้อนี้' }
+  $('early').hidden=$('late').hidden=app(); $('whole').hidden=!app(); $('next').disabled=!m.v; $('next').textContent=!m.v?'เลือกคำตอบก่อน':rest?'ข้อถัดไป':'ดูใบสรุป'; marksLine() }
+let auto=0;
+function pick(i){ clearTimeout(auto); const m=d.marks[cur];
+  if(!i){ m.v='ok';m.r=[];m.n=''; save();drawQ(); const at=cur; if(left(d))auto=setTimeout(()=>{if(view==='work'&&cur===at)go()},280); return }
+  if(i===5){ const on=m.v==='no'; Object.assign(m,{v:on?'':'no',r:[],n:'',q:false}); save();drawQ(); const at=cur; if(!on&&left(d))auto=setTimeout(()=>{if(view==='work'&&cur===at)go()},280); return }
+  const w=WHY[i-1][0]; m.r=m.r.includes(w)?m.r.filter(x=>x!==w):WHY.map(x=>x[0]).filter(x=>x===w||m.r.includes(x)); m.v=m.r.length?'bad':''; if(!m.r.includes('อ'))m.n='';
+  save();drawQ(); if(w==='อ'&&m.r.includes('อ'))$('note').focus() }
+function go(){ clearTimeout(auto); if(!left(d))return summary(); let i=cur; do i=(i+1)%d.marks.length; while(d.marks[i].v); ask(i) }
+$('next').onclick=go;
+$('note').oninput=e=>{d.marks[cur].n=e.target.value;save()};
+$('unsure').onchange=e=>{d.marks[cur].q=e.target.checked;save();drawQ()};
+function btnPause(){ $('pause').textContent=vid.paused?'เล่นต่อ':'หยุดภาพ'; $('pause4').textContent=$('pause5').textContent=$('pause').textContent; }
+function toggle(){ if(vid.paused)play(); else{vid.pause();btnPause()} }
+$('pause').onclick=toggle; vid.onclick=()=>{if(loop)toggle()}; vid.onpause=vid.onplay=btnPause;
+$('add').onclick=()=>{ const t=r2(rel()); if(app()){ if(split(cur,t))ask(cur); return } if(t<0||t>SECS||d.marks.some(m=>Math.abs(m.t-t)<GAP))return toast('ตรงนี้ใกล้ครั้งที่มีอยู่แล้ว หยุดภาพตอนขึ้นสุดของครั้งที่ตกไป แล้วกดอีกที');
+  const was=copy(); d.marks.push(mark(t)); d.marks.sort((a,b)=>a.t-b.t); const i=d.marks.findIndex(m=>m.t===t); if(d.marks[i+1])blank(d.marks[i+1]); save(); ask(i); toast('เพิ่มเป็นครั้งที่ '+(i+1)+' แล้ว',was) };
+$('del').onclick=()=>{ if(app())return ask(unfix(cur)); const was=copy(), n=cur+1; d.marks.splice(cur,1); if(d.marks[cur])blank(d.marks[cur]); save(); ask(cur); toast('ลบครั้งที่ '+n+' แล้ว',was) };
+const blank=m=>{m.v='';m.r=[];m.n=''};           // ช่วงคลิปของข้อถัดไปเปลี่ยน จึงให้ตอบใหม่
+const copy=()=>({m:JSON.stringify(d.marks),c:cur});
+const nudge=x=>()=>{ const m=d.marks[cur], t=r2(m.t+x), a=d.marks[cur-1], b=d.marks[cur+1]; if(t<0||t>SECS||a&&t-a.t<GAP||b&&b.t-t<GAP)return toast('เลื่อนไม่ได้แล้ว ชิดกับครั้งข้างเคียง'); m.t=t; save(); ask(cur) };
+$('early').onclick=nudge(-.1); $('late').onclick=nudge(.1);
+let tt=0;
+function toast(text,was,word,fn){ clearTimeout(tt); const t=$('toast'),b=t.lastElementChild; t.hidden=false; t.firstElementChild.textContent=text; b.hidden=!was&&!fn; b.textContent=word||'เลิกทำ';
+  b.onclick=()=>{if(fn){t.hidden=true;return fn()}d.marks=JSON.parse(was.m);save();t.hidden=true;if(d.stage===1&&app()){marksLine();seen5='';return watchUI()}ask(was.c)}; tt=setTimeout(()=>t.hidden=true,6000) }
+
+/* ---------- เส้นเวลา และการวนช่วง ---------- */
+function tick(){ requestAnimationFrame(tick); if(view!=='work'||!clip)return; const t=rel();
+  $('line').firstElementChild.style.width=Math.min(100,Math.max(0,t/SECS*100))+'%';
+  $('tag').textContent=t<0?'รอเริ่ม':'วินาทีที่ '+f1(Math.min(t,SECS));
+  if(!loop)return;
+  if(loop.kind===1&&app()){ watchUI(); if(t>=SECS||vid.ended)ended(); return }
+  if(loop.kind===1){ if($('tap').disabled!==!(t>=0&&t<SECS))tapText(); if(t>=SECS||vid.ended)ended() }
+  else if(!vid.seeking&&(vid.currentTime>=loop.b||vid.ended)){ seek(loop.a); if(vid.ended)play() } }
+
+/* ---------- ใบสรุป ---------- */
+function summary(){ show('sum'); const after=nextClip(); const ms=d.marks, all1=real(d).length, ok=ms.filter(m=>m.v==='ok').length, q=ms.filter(m=>m.q).length;
+  const by=WHY.map(w=>[w[1],ms.filter(m=>m.r.includes(w[0])).length]).filter(x=>x[1]);
+  $('sum').innerHTML=`<div class="big"><div>${clip.code} ถูก<b>${ok}</b></div><div>ผิด<b>${all1-ok}</b></div><div>รวม<b>${all1}</b></div></div>
+  ${d.sent?`<div id="done"><h2>ส่งผล ${clip.code} แล้ว</h2><p>ขอบคุณครับ ผลถึงครูที่ปรึกษาแล้ว</p></div>`:''}
+  <div class="gap">${d.sent?`${after?`<button class="main" id="nextclip">ไปคลิปถัดไป ${after.code}</button>`:me.own&&!me.counts?'':'<p><b>ส่งครบทุกคลิปแล้ว ขอบคุณครับ</b></p>'}<button class="plain" id="list">กลับไปรายการคลิป</button>${once()?'':'<button class="plain" id="redo">แก้ผลที่ส่งแล้ว</button>'}`:`
+  <p id="ready">ตรวจครบแล้ว กดส่งผลได้เลย</p>
+  <textarea id="memo" rows="1" maxlength="200" placeholder="หมายเหตุ (ไม่มีก็เว้นได้)" aria-label="หมายเหตุ">${esc(d.memo||'')}</textarea>
+  <label class="chk"><input type="checkbox" id="blind" ${d.blind?'checked':''}>${clip.seg?'ตัดสินเองจากคลิปนี้ ยังไม่เห็นว่าแอปให้ถูกหรือผิด':'นับจากคลิปนี้เอง ยังไม่เห็นผลของแอป'}</label>
+  <button class="main" id="send">ส่งผล ${clip.code}</button><button class="plain" id="list">เก็บไว้ก่อน ไปคลิปอื่น</button>`}</div>
+  <section>${by.length?`<p>${by.map(x=>x[0]+' '+x[1]).join(' · ')}</p>`:''}${q?`<p><b>ยังไม่แน่ใจ ${q} ข้อ</b> แตะเลขครั้งเพื่อดูซ้ำได้</p>`:''}
+  ${clip.seg?`<p>แอปตัดมา ${clip.seg.length} ช่วง คุณแก้ ${fixes()} จุด</p>`:''}<table><thead><tr><th>ครั้ง</th><th>วินาที</th><th>ผล</th><th>เหตุผล</th></tr></thead><tbody>${ms.map((m,i)=>`<tr><td><button data-i="${i}" aria-label="ดูครั้งที่ ${i+1} อีกรอบ">${i+1}</button></td><td>${f1(m.t)}</td><td class="v ${m.v==='ok'?'':m.v}">${m.v==='ok'?'ถูก':m.v==='no'?'ไม่ใช่ 1 ครั้ง':'ผิด'}${m.q?' ?':''}</td><td>${esc(m.r.map(r=>WHY.find(w=>w[0]===r)[1]).join(', '))}${m.n?' ('+esc(m.n)+')':''}${clip.seg&&mineOf(m)?(mineOf(m)==='add'?' คุณเพิ่ม':' คุณแยก'):''}</td></tr>`).join('')}</tbody></table></section>`;
+  const s=$('sum'); s.querySelectorAll('[data-i]').forEach(b=>d.sent&&once()?b.disabled=true:b.onclick=()=>back2(+b.dataset.i)); $('list').onclick=home; if($('nextclip'))$('nextclip').onclick=()=>open(after.code);
+  if(d.sent)$('redo')&&($('redo').onclick=()=>{delete d.sent;save();summary()});
+  else{ $('memo').oninput=e=>{d.memo=e.target.value;save()}; $('blind').onchange=e=>{d.blind=e.target.checked;save()}; 
+    $('send').onclick=async()=>{ const b=$('send'), c=clip, x=d; b.disabled=true; b.textContent='กำลังส่ง'; clearTimeout(pushT); dirty.delete(c.code); if(pushing)await pushing.catch(()=>{}); x.at=Date.now();
+      try{ await calm('sendResult',c.code,JSON.stringify(x)); x.sent=1; dirty.delete(c.code); try{localStorage.setItem(localKey(),JSON.stringify(all))}catch(e){} if(clip===c&&view==='sum')summary() }
+      catch(e){ dirty.add(c.code); b.disabled=false; b.textContent='ส่งผล '+c.code; toast(e.told?e.message:'ส่งไม่สำเร็จ เช็กเน็ตแล้วกดส่งอีกครั้ง คำตอบยังอยู่') } }
+ } }
+async function back2(i){ delete d.sent; const keep=d.marks[i].v; d.marks[i].v=''; await open(clip.code); d.marks[i].v=keep; save(); ask(i) }
+
+$('back').onclick=()=>{clearTimeout(auto);if(app()&&d.stage===1&&loop){d.pos=r2(Math.max(0,rel()));save()}if(dirty.size)push();home()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&dirty.size)push();if(document.hidden&&view==='work'){vid.pause();if(d.stage===1&&loop){loop=null;if(app()){d.pos=r2(Math.max(0,rel()));watch()}else round1()}else if(loop)cover('แตะเพื่อเล่นต่อ',play)}});
+
+async function start(){ show('home'); $('how').hidden=false; $('own').hidden=true; $('lanes').innerHTML='<div class="wrap" style="color:var(--on);padding-block:24px;font-size:19px">กำลังอ่านรายการคลิป</div>';
+  try{ const x=await calm('getStart'); me=x; CLIPS=x.clips; clip=null; drop([]); vid.removeAttribute('src'); vid.dataset.got=''; load(x.docs); home() }
+  catch(e){ $('lanes').innerHTML='<div class="wrap" style="color:var(--on);padding-block:24px"><p id="fail" style="font-size:19px"></p><button class="plain" id="retry" style="margin-top:12px;color:#1f1512;background:#fff;border-radius:14px;padding:12px 24px">ลองใหม่</button></div>'; $('how').hidden=true; $('sub').textContent=''; $('fail').textContent=e.told?e.message:'เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง ถ้าไม่หายให้แจ้งครูที่ปรึกษา'; $('retry').onclick=start; $('retry').hidden=/ลิงก์/.test(e.message) } }
+requestAnimationFrame(tick); start();
+}
+</script>
+</body>
+</html>
