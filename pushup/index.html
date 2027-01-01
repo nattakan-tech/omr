@@ -75,19 +75,26 @@ button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:tran
 #nav .bad{background:var(--badbg);border-style:solid;border-color:transparent}
 #nav [aria-current=true]{border:3px solid var(--ink)}
 #q{font-size:21px;font-weight:600;line-height:1.35}
-#ans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
-#ans button{display:flex;align-items:center;gap:10px;text-align:left;border:1.5px solid var(--field);border-radius:12px;background:var(--bg);min-height:70px;padding:6px 10px;line-height:1.3}
-#ans button::before{content:attr(data-k);flex:none;width:32px;height:32px;display:grid;place-items:center;border:2px solid var(--field);border-radius:8px;background:var(--bg);font-size:17px;font-weight:700}
-#ans button:first-child::before{border-radius:50%}
-#ans b{font-weight:600}
-#ans button span{color:var(--dim);font-size:14px;line-height:1.35;display:block}
-#ans [aria-pressed=true]{border-color:var(--bad);background:var(--badbg)}
-#ans [aria-pressed=true]::before{background:var(--bad);border-color:var(--bad);color:var(--bg)}
+#ans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#ans button{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:1px;border:1.5px solid var(--field);border-radius:12px;background:var(--bg);min-height:92px;padding:5px 4px;line-height:1.25}
+#ans b{font-size:24px;line-height:1.15;font-weight:700}
+#ans strong{font-size:14.5px;font-weight:600}
+#ans span{color:var(--dim);font-size:11.5px;line-height:1.25}
+#ans button:disabled{opacity:.35;cursor:default}
+#ans [aria-pressed=true]{border:2.5px solid var(--bad);background:var(--badbg)}
 #ans [aria-pressed=true] span{color:inherit}
-#ans button:first-child,#ans button:nth-child(2){grid-column:1/-1}
-#ans button:first-child{min-height:58px;font-size:19px}
 #ans button:first-child[aria-pressed=true]{border-color:var(--ok);background:var(--okbg)}
-#ans button:first-child[aria-pressed=true]::before{background:var(--ok);border-color:var(--ok);color:var(--bg)}
+#ans button.whole[aria-pressed=true]{border-color:var(--ink);background:var(--soft)}
+.spd{display:grid;grid-template-columns:repeat(3,1fr);border:2px solid var(--track);border-radius:12px;overflow:hidden;flex:none}
+.spd button{min-height:40px;border:0;background:var(--bg);font-weight:700;font-size:17px}
+.spd button+button{border-left:2px solid var(--track)}
+.spd [aria-pressed=true]{background:var(--track);color:var(--on)}
+#r2 .tools button{font-weight:700}
+#fixm{border:2px solid var(--ok);background:var(--okbg);font-weight:700}
+#work[data-pane="3"] #line{height:38px;cursor:pointer;touch-action:none}
+#work[data-pane="3"] #line s.seg{line-height:28px;font-size:14px}
+#work[data-pane="3"] #line s.seg.no{line-height:25px}
+#work[data-pane="3"] #line u{z-index:1;background:none;border-right:3px solid var(--ink);pointer-events:none}
 input[type=text],textarea{width:100%;border:1.5px solid var(--field);border-radius:12px;background:var(--bg);padding:10px 12px;min-height:48px}
 label.chk{display:flex;gap:12px;align-items:center;min-height:44px}
 label.chk input{width:24px;height:24px;flex:none;accent-color:var(--track);margin:0}
@@ -127,12 +134,10 @@ td button{border:0;background:none;text-decoration:underline;min-height:36px;pad
  #panel{padding-top:8px;gap:8px}
  #r2{gap:7px!important}
  #q{font-size:19px;line-height:1.25}
- #hint{line-height:1.3;margin-top:-4px}
- #ans button{min-height:52px;padding:3px 7px;gap:7px;line-height:1.25;font-size:15.5px}
- @media(max-width:380px){#ans button{font-size:14.5px}}
- #ans button:first-child{min-height:48px}
- #ans button:first-child b{font-size:19px}
- #ans button span{font-size:13px;line-height:1.25}
+ #work[data-pane="3"] #stage{max-width:min(100%,calc(max(150px,100svh - 505px)*16/9))}
+ #ans button{min-height:84px}
+ @media(max-width:380px){#ans strong{font-size:13.5px}#ans span{font-size:11px}}
+ @media(max-height:640px){#ans button{min-height:54px}#ans span{display:none}}
  #next{position:sticky;bottom:max(8px,env(safe-area-inset-bottom));z-index:1;min-height:52px}
  #next:disabled{display:none}
 }
@@ -146,9 +151,9 @@ td button{border:0;background:none;text-decoration:underline;min-height:36px;pad
  #panel{overflow-y:auto;padding:6px max(12px,env(safe-area-inset-right)) 8px 12px;gap:6px}
  #r1,#r1end,#r2,#r4,#r5{gap:6px!important}
  #q,#now{font-size:18px;line-height:1.25}
- #hint,#ans button:nth-child(n+3) span{display:none}
- #ans button,#ans button.whole,#ans button:first-child{min-height:44px;padding:3px 8px;gap:8px;line-height:1.2;font-size:15px}
- #ans button::before{width:28px;height:28px;font-size:15px}
+ #ans span{display:none}
+ #ans button{min-height:44px;padding:2px 4px}#ans b{font-size:17px}#ans strong{font-size:13px}
+ .spd button{min-height:34px;font-size:15px}
  #next{position:sticky;bottom:0;z-index:1;min-height:46px}
  #next:disabled{display:none}
  #r5 #cut{min-height:64px;padding:4px 12px;font-size:18px}#r5 #cut span{font-size:14px}
@@ -173,10 +178,6 @@ td button{border:0;background:none;text-decoration:underline;min-height:36px;pad
 #line s.seg.mine.on{background:var(--ok);color:var(--bg)}
 #line s.seg.no{background:none;border:1.5px dashed var(--field);color:var(--dim);line-height:19px}
 #nav .no{border-style:solid;color:var(--dim);text-decoration:line-through}
-#ans button.whole{line-height:1.25}
-#ans button.whole::before{border-radius:50%}
-#ans button.whole[aria-pressed=true]{border-color:var(--ink);background:var(--soft)}
-#ans button.whole[aria-pressed=true]::before{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .v.no{color:var(--dim)}
 #wait .plain{margin:6px 6px 0 0}
 #two{background:var(--soft);border-radius:12px;padding:10px 14px}
@@ -233,7 +234,7 @@ td button{border:0;background:none;text-decoration:underline;min-height:36px;pad
         <p class="dim">ดูจนจบคลิป ถ้าแอปตัดถูกแล้ว ไม่ต้องกดอะไร</p>
         <button id="cut"></button>
         <div class="tools"><button class="plain" id="notrep"></button></div>
-        <div class="tools"><button class="plain" id="rew5">ย้อน 3 วินาที</button><button class="plain" id="pause5">หยุดภาพ</button><button class="plain" data-speed></button></div>
+        <div class="tools"><button class="plain" id="rew5">ย้อน 3 วินาที</button><button class="plain" id="pause5">หยุดภาพ</button></div><div class="spd" data-speed></div>
       </div>
       <div id="r4">
         <p id="q4" style="font-size:21px;font-weight:600;line-height:1.35"></p>
@@ -241,11 +242,11 @@ td button{border:0;background:none;text-decoration:underline;min-height:36px;pad
         <div id="ans4"></div>
         <p class="dim">ให้ทุกคนที่นับคลิปนี้ดูพร้อมกันแล้วตกลง ถ้ายังไม่ลงตัว ให้ครูพละชี้ขาด</p>
         <button class="main" id="ok4">บันทึกผลที่ตกลง</button>
-        <div class="tools"><button class="plain" id="pause4">หยุดภาพ</button><button class="plain" data-speed></button></div>
+        <div class="tools"><button class="plain" id="pause4">หยุดภาพ</button></div><div class="spd" data-speed></div>
       </div>
       <div id="r1">
         <button id="tap"><b>0</b><span></span></button>
-        <div class="tools"><button class="plain" id="undo">ลบครั้งล่าสุด</button><button class="plain" id="rew">ย้อน 3 วินาที</button><button class="plain" data-speed></button></div>
+        <div class="tools"><button class="plain" id="undo">ลบครั้งล่าสุด</button><button class="plain" id="rew">ย้อน 3 วินาที</button></div><div class="spd" data-speed></div>
         <p class="dim">ถ้าขึ้นไม่สุดแล้วลงต่อ ให้แตะตอนเริ่มลงครั้งถัดไป</p>
       </div>
       <div id="r1end">
@@ -256,15 +257,17 @@ td button{border:0;background:none;text-decoration:underline;min-height:36px;pad
       </div>
       <div id="r2">
         <p id="q"></p>
-        <p class="dim" id="hint">แตะ A ถ้าถูก ถ้าผิดเลือกได้มากกว่า 1 ข้อ</p>
         <div id="ans"></div>
         <input type="text" id="note" maxlength="60" placeholder="ผิดเพราะอะไร เช่น หลุดกล้อง" aria-label="เหตุผลอื่น">
-        <button class="main" id="next">ข้อถัดไป</button>
-        <div class="tools"><button class="plain" id="pause"></button><button class="plain" data-speed></button></div>
-        <label class="chk"><input type="checkbox" id="unsure">ไม่แน่ใจ ขอทำเครื่องหมายไว้</label>
+        <div class="spd" data-speed></div>
+        <div class="tools"><button class="plain" id="add">＋ เพิ่มครั้ง</button><button class="plain" id="split">✂ แบ่งครั้ง</button><button class="plain" id="pause"></button></div>
+        <button class="plain" id="fixm" hidden></button>
         <div id="nav"></div>
-        <details id="fix"><summary id="fixt">แก้ข้อนี้ (นับตก นับเกิน เวลาไม่ตรง)</summary>
-          <div class="tools"><button class="plain" id="add">เพิ่มครั้งตรงภาพนี้</button><button class="plain" id="del">ลบข้อนี้</button><button class="plain" id="early">เวลาเร็วขึ้น 0.1</button><button class="plain" id="late">เวลาช้าลง 0.1</button><button class="plain" id="whole">ดูทั้งคลิปอีกรอบ</button></div>
+        <button class="main" id="next">ข้อถัดไป</button>
+        <p class="dim">ผิดเลือกได้มากกว่า 1 ข้อ แตะแถบเวลาเพื่อไปดูช่วงอื่น ช่องว่างคือช่วงที่แอปไม่ได้นับ</p>
+        <label class="chk"><input type="checkbox" id="unsure">ไม่แน่ใจ ขอทำเครื่องหมายไว้</label>
+        <details id="fix"><summary id="fixt"></summary>
+          <div class="tools"><button class="plain" id="del">ลบข้อนี้</button><button class="plain" id="early">เวลาเร็วขึ้น 0.1</button><button class="plain" id="late">เวลาช้าลง 0.1</button><button class="plain" id="whole">ดูทั้งคลิปอีกรอบ</button></div>
         </details>
       </div>
     </div>
@@ -323,7 +326,7 @@ const left=x=>x.marks.filter(m=>!m.v).length;
 function home(){
   show('home');
   $('lanes').innerHTML=CLIPS.map(c=>{const x=all[c.code],n=x.marks.length;
-    const s=me.own&&c.diffs.length?['ต้องดูซ้ำ '+c.diffs.length+' ข้อ','ส่งแล้ว '+c.n+' จาก '+c.total+' คน'+(c.n<c.total?' รอครบก่อนก็ได้':' เปิดดูพร้อมกันแล้วตกลง'),'ดูซ้ำ']:me.own&&c.n&&c.state?['ส่งแล้ว '+c.n+' จาก '+c.total+' คน',c.ref!==''?'ค่าอ้างอิง '+c.ref+' ครั้ง'+(c.n<c.total?' อาจเปลี่ยนถ้ามีคนส่งเพิ่ม':''):c.state,me.counts?'ดูผล':'ลองนับ']:x.sent?['ส่งแล้ว','ถูก '+x.marks.filter(m=>m.v==='ok').length+' จาก '+real(x).length+' ครั้ง','ดูผล']:c.seg&&x.stage<3?[x.at?'ดูค้างไว้':'ยังไม่ตรวจ','แอปตัดมาให้ '+c.seg.length+' ช่วง',x.at?'ทำต่อ':'เริ่ม']:c.seg?['ดูครบแล้ว '+real(x).length+' ครั้ง',left(x)?'เหลือตรวจท่า '+left(x)+' ข้อ':'รอกดส่ง','ทำต่อ']:x.stage<3?['ยังไม่นับ',n?'นับค้างไว้ '+n+' ครั้ง':'คลิป 30 วินาที','เริ่ม']:['นับแล้ว '+n+' ครั้ง',left(x)?'เหลือตรวจท่า '+left(x)+' ข้อ':'รอกดส่ง','ทำต่อ'];
+    const s=me.own&&c.diffs.length?['ต้องดูซ้ำ '+c.diffs.length+' ข้อ','ส่งแล้ว '+c.n+' จาก '+c.total+' คน'+(c.n<c.total?' รอครบก่อนก็ได้':' เปิดดูพร้อมกันแล้วตกลง'),'ดูซ้ำ']:me.own&&c.n&&c.state?['ส่งแล้ว '+c.n+' จาก '+c.total+' คน',c.ref!==''?'ค่าอ้างอิง '+c.ref+' ครั้ง'+(c.n<c.total?' อาจเปลี่ยนถ้ามีคนส่งเพิ่ม':''):c.state,me.counts?'ดูผล':'ลองนับ']:x.sent?['ส่งแล้ว','ถูก '+x.marks.filter(m=>m.v==='ok').length+' จาก '+real(x).length+' ครั้ง','ดูผล']:c.seg&&!x.marks.some(m=>m.v)?['ยังไม่ตรวจ','แอปตัดมาให้ '+c.seg.length+' ช่วง','เริ่ม']:c.seg?[left(x)?'เหลือตรวจท่า '+left(x)+' ข้อ':'ตรวจครบแล้ว',real(x).length+' ครั้ง',left(x)?'ทำต่อ':'ส่ง']:x.stage<3?['ยังไม่นับ',n?'นับค้างไว้ '+n+' ครั้ง':'คลิป 30 วินาที','เริ่ม']:['นับแล้ว '+n+' ครั้ง',left(x)?'เหลือตรวจท่า '+left(x)+' ข้อ':'รอกดส่ง','ทำต่อ'];
     return `<button data-c="${c.code}" class="${x.sent?'sent':''}"><b${c.code.length>4?' class="long"':''}>${c.code}</b><span><strong>${s[0]}</strong>${s[1]}<small data-ready="${c.code}"></small></span><i>${s[2]}</i></button>`}).join('');
   $('lanes').querySelectorAll('button').forEach(b=>{b.style.paddingInline='max(16px,calc(50vw - 344px))';b.onclick=()=>open(b.dataset.c)});
   own(); clip=null; ahead();
@@ -333,7 +336,8 @@ function home(){
 function copyText(b,t){ let i=b.parentNode.querySelector('input'); if(!i){i=document.createElement('input');i.type='text';i.readOnly=true;b.parentNode.append(i)} i.value=t; i.focus(); i.select(); i.setSelectionRange(0,t.length);
   let ok=false; try{ok=document.execCommand('copy')}catch(e){} b.textContent=ok?'คัดลอกแล้ว':'คัดลอกจากช่องล่าง'; if(ok)i.remove() }
 function own(){ const o=$('own');
-  if(CLIPS.some(c=>c.seg))document.querySelector('#how ol').innerHTML='<li><b>ดูทั้งคลิป:</b> แอปตัดมาให้แล้ว แต่ละครั้งเริ่มและจบตอนแขนเหยียดสุด ถ้าถูกแล้วไม่ต้องกดอะไร ถ้าพลาดค่อยเพิ่มครั้งที่ตก แยกช่วงที่รวมสองครั้ง (ขึ้นไม่สุดแล้วลงต่อ นับเป็นสองครั้ง) หรือกดว่าไม่ใช่ 1 ครั้ง</li><li><b>ตรวจท่า:</b> หน้านี้เล่นวนให้ทีละครั้ง ถูก 1 ครั้งคือแขนตึง ลงถึง แล้วกลับมาแขนตึง กด A ถ้าถูก ถ้าผิดเลือก B ถึง E ได้มากกว่า 1 ข้อ</li>'; const sent=CLIPS.filter(c=>all[c.code].sent).length; $('sub').textContent=me.own&&!me.counts?'โหมดครูที่ปรึกษา ลองนับได้ ผลของคุณไม่ถูกนำไปคิด':'คุณนับในชื่อ “'+me.name+'” '+(!CLIPS.length?'':sent===CLIPS.length?'ส่งครบทุกคลิปแล้ว ขอบคุณครับ':(sent?'ส่งแล้ว '+sent+' จาก '+CLIPS.length+' คลิป แตะคลิปถัดไปได้เลย':'แตะคลิปแรกได้เลย')+' ทำค้างไว้แล้วกลับมาต่อได้');
+  if(CLIPS.some(c=>c.seg)){ document.querySelector('#how h2').textContent='กดเริ่มแล้วตอบได้เลย'; document.querySelector('#how ol').innerHTML='<li>หน้านี้เล่นวนให้ทีละครั้ง ถูก 1 ครั้งคือแขนตึง ลงถึง แล้วกลับมาแขนตึง กด A ถ้าถูก ถ้าผิดเลือก B ถึง E ได้มากกว่า 1 ข้อ</li><li>ถ้าแอปตกไปหรือรวมสองครั้ง (ขึ้นไม่สุดแล้วลงต่อ นับเป็นสองครั้ง) แตะแถบเวลาไปตรงนั้น แล้วกด เพิ่มครั้ง หรือ แบ่งครั้ง กดผิดแก้คืนได้</li>'+(CLIPS.some(c=>!c.seg)?'<li>คลิปที่แอปไม่ได้ตัดมาให้ ให้แตะนับก่อน แล้วค่อยตรวจท่า</li>':'') }
+  const sent=CLIPS.filter(c=>all[c.code].sent).length; $('sub').textContent=me.own&&!me.counts?'โหมดครูที่ปรึกษา ลองนับได้ ผลของคุณไม่ถูกนำไปคิด':'คุณนับในชื่อ “'+me.name+'” '+(!CLIPS.length?'':sent===CLIPS.length?'ส่งครบทุกคลิปแล้ว ขอบคุณครับ':(sent?'ส่งแล้ว '+sent+' จาก '+CLIPS.length+' คลิป แตะคลิปถัดไปได้เลย':'แตะคลิปแรกได้เลย')+' ทำค้างไว้แล้วกลับมาต่อได้');
   if(!CLIPS.length)$('lanes').innerHTML='<div class="wrap" style="color:var(--on);padding-block:24px;font-size:19px">'+(me.own?(me.waiting.length?'ยังไม่มีคลิปที่พร้อมให้นับ ดูด้านล่าง':'ยังไม่มีคลิปในโฟลเดอร์'):'ยังไม่มีคลิปให้นับ')+'</div>';
   o.hidden=!me.own; myself(); if(!me.own)return; const active=me.people.filter(p=>!p.out), big=CLIPS.filter(c=>c.size>30*1048576), none=me.waiting.filter(w=>!w.why).map(w=>w.code);
   o.innerHTML=(me.counts?'<p id="first"><b>คุณเป็นผู้นับด้วย</b><br>นับและส่งให้ครบก่อนเปิดชีทหรือดูผลของแอป แต่ละคลิปส่งได้ครั้งเดียว</p>':'<p id="first">ถ้าคุณอยากนับด้วย ใส่อีเมลโรงเรียนของตัวเองในแท็บ “ผู้นับ” อีก 1 แถว</p>')+(active.length<me.min?`<p id="err">มีผู้นับ ${active.length} คน ต้องมีอย่างน้อย ${me.min} คนจึงจะได้ค่าอ้างอิง ${me.groups.length?'ส่งลิงก์รวมด้านล่างให้คนนับเพิ่มได้เลย':'เพิ่มในแท็บ “ผู้นับ” คนละ 1 แถว ใส่แค่หน้าที่ก็ได้ แล้วกดอ่านใหม่'}</p>`:'')
@@ -412,7 +416,8 @@ async function open(code){
   clip=CLIPS.find(c=>c.code===code); d=all[code]; $('saved').textContent='';
   if(me.own&&clip.diffs.length)d={stage:4,marks:[]};
   else   if(d.sent||(d.stage>2&&!left(d)))return summary();
-  show('work'); loop=null; vid.pause(); vid.dataset.got=jobs[code]&&jobs[code].url&&vid.src===jobs[code].url?code:'';cover('กำลังโหลดคลิป');
+  if(app()&&d.stage<3&&!d.watch&&d.marks.length)d.stage=3;   // แอปตัดช่วงมาแล้ว ตอบได้ตั้งแต่รอบแรก
+  show('work'); loop=null; gap=false; vid.pause(); vid.dataset.got=jobs[code]&&jobs[code].url&&vid.src===jobs[code].url?code:'';cover('กำลังโหลดคลิป');
   layout(); if(d.stage===2)return ended(); $('panel').style.visibility='hidden';
   try{ const u=await fetchClip(code); if(clip.code!==code||view!=='work')return;
     if(vid.src!==u){vid.src=u;await new Promise((ok,no)=>{vid.onloadedmetadata=ok;vid.onerror=()=>no(new Error('เปิดคลิปไม่ได้'));vid.load()})}
@@ -423,11 +428,11 @@ async function open(code){
 }
 const at=()=>d.stage===1&&app()?5:d.stage;
 const PANE={r4:4,r5:5,r1:1,r1end:2,r2:3};
-function layout(){ for(const i in PANE)$(i).hidden=at()!==PANE[i];
+function layout(){ $('work').dataset.pane=at(); for(const i in PANE)$(i).hidden=at()!==PANE[i];
   for(const i in PANE)$(i).style.cssText=$(i).hidden?'':'display:flex;flex-direction:column;gap:10px;'+(PANE[i]<2?'flex:1':'');
-  $('ttl').textContent=clip.code+(d.stage===4?' ตกลงผล':d.stage===3?' รอบ 2 ตรวจท่า':app()?' รอบ 1 ดูทั้งคลิป':' รอบ 1 นับ'); marksLine(); speeds() }
+  $('ttl').textContent=clip.code+(d.stage===4?' ตกลงผล':d.stage===3?(app()?' ตรวจท่า':' รอบ 2 ตรวจท่า'):app()?' ดูทั้งคลิป':' รอบ 1 นับ'); marksLine(); speeds() }
 function marksLine(){ if(clip.seg&&d.stage!==4)return $('line').lastElementChild.innerHTML=d.marks.map((m,i)=>`<s class="seg ${m.v==='no'?'no':m.s==null||m.sp?'mine':''}" style="left:${m.a/SECS*100}%;width:${(m.t-m.a)/SECS*100}%">${i+1}</s>`).join(''); $('line').lastElementChild.innerHTML=d.marks.map(m=>`<s class="${m.v==='ok'?'ok':''}" style="left:${m.t/SECS*100}%"></s>`).join('') }
-function speeds(){ document.querySelectorAll('[data-speed]').forEach(b=>{b.textContent='เร็ว '+speed+' เท่า';b.onclick=()=>{speed=speed===.5?.25:speed===.25?1:.5;vid.playbackRate=speed;speeds()}}) }
+function speeds(){ document.querySelectorAll('[data-speed]').forEach(b=>{b.innerHTML=[.5,1,1.5].map(x=>`<button data-s="${x}" aria-pressed="${x===speed}">${x}x</button>`).join('');[...b.children].forEach(c=>c.onclick=()=>{speed=+c.dataset.s;vid.playbackRate=speed;speeds()})}) }
 const rel=()=>vid.currentTime-(clip.start||0);
 async function play(){ vid.playbackRate=speed; try{await vid.play();cover('');}catch(e){cover('แตะเพื่อเล่น',play)} btnPause() }
 function seek(t){ vid.currentTime=Math.max(0,t) }
@@ -461,7 +466,7 @@ $('cut').onpointerdown=e=>{ e.preventDefault(); if($('cut').disabled)return; con
 function addAt(k,a,t){ const was=copy(); d.marks.splice(k,0,{...mark(t),a}); after('เพิ่มเป็นครั้งที่ '+(k+1)+' แล้ว',was); if(d.stage===3)ask(k) }
 $('notrep').onclick=()=>{ const k=+$('notrep').dataset.k, m=d.marks[k]; if(!m)return; if(mineOf(m))return void unfix(k); const was=copy(), on=m.v==='no'; Object.assign(m,{v:on?'':'no',r:[],n:'',q:false}); after('ครั้งที่ '+(k+1)+(on?' กลับมาเป็น 1 ครั้งแล้ว':' ไม่ใช่ 1 ครั้ง'),was) };
 $('rew5').onclick=()=>{seek(clip.start+Math.max(0,rel()-3));watchUI()}; $('pause5').onclick=()=>toggle();
-$('whole').onclick=()=>{d.stage=1;d.pos=0;save();open(clip.code)};
+$('whole').onclick=()=>{d.stage=1;d.pos=0;d.watch=1;save();open(clip.code)};
 let pick4='';
 const ANS4=['ถูก',...WHY.map(w=>w[0]),'ไม่นับ'];
 function review(i){ const m=clip.diffs[i]; if(!m){clip.diffs=[];return start()} pick4=''; if(i===0)speed=.5; layout();
@@ -488,27 +493,38 @@ addEventListener('keydown',e=>{ if(view!=='work'||/INPUT|TEXTAREA/.test(e.target
   else if(d.stage===3&&/^[1-6]$/.test(e.key))$('ans').children[e.key-1]&&$('ans').children[e.key-1].click(); });
 $('undo').onclick=()=>{d.marks.pop();tapText();marksLine();save()};
 $('rew').onclick=()=>{const t=Math.max(-2.2,rel()-3);d.marks=d.marks.filter(m=>m.t<=t);seek(clip.start+t);tapText();marksLine();save()};
-function ended(){ d.stage=2; loop=null; vid.pause(); save(); layout(); cover(''); $('panel').style.visibility=''; const n=real(d).length;
-  $('q1').textContent=n?'นับได้ '+n+' ครั้งใน 30 วินาที':'ยังไม่ได้แตะเลยสักครั้ง'; $('go2').hidden=!n; $('again').className=n?'plain':'main'; const c=app(); $('again').textContent=c?'ดูทั้งคลิปอีกรอบ':'นับใหม่ตั้งแต่ต้น'; $('tip1').textContent=c?'แอปตัดมา '+clip.seg.length+' ช่วง คุณแก้ '+fixes()+' จุด ในรอบต่อไปยังแก้ช่วงได้':'ถ้าตกหรือเกินไปครั้งสองครั้ง แก้ในรอบตรวจท่าได้ ไม่ต้องนับใหม่'; if(c){d.pos=0;$('q1').textContent=n?'ดูครบแล้ว มี '+n+' ครั้ง':'ยังไม่มีครั้งไหนเลย'} }
+function ended(){ delete d.watch; d.stage=2; loop=null; vid.pause(); save(); layout(); cover(''); $('panel').style.visibility=''; const n=real(d).length;
+  $('q1').textContent=n?'นับได้ '+n+' ครั้งใน 30 วินาที':'ยังไม่ได้แตะเลยสักครั้ง'; $('go2').hidden=!n; $('again').className=n?'plain':'main'; const c=app(); $('again').textContent=c?'ดูทั้งคลิปอีกรอบ':'นับใหม่ตั้งแต่ต้น'; $('tip1').textContent=c?'แอปตัดมา '+clip.seg.length+' ช่วง คุณแก้ '+fixes()+' จุด ยังแก้ช่วงได้ในหน้าตอบ':'ถ้าตกหรือเกินไปครั้งสองครั้ง แก้ในรอบตรวจท่าได้ ไม่ต้องนับใหม่'; if(c){d.pos=0;$('q1').textContent=n?'ดูครบแล้ว มี '+n+' ครั้ง':'ยังไม่มีครั้งไหนเลย'} }
 const fixes=()=>{ const s=new Set(d.marks.filter(m=>m.sp).map(m=>m.s)); return s.size+d.marks.filter(m=>m.s==null||m.v==='no').length };
-$('again').onclick=()=>{if(!app())d.marks=[];d.stage=1;save();open(clip.code)};
+$('again').onclick=()=>{if(app())d.watch=1;else d.marks=[];d.stage=1;save();open(clip.code)};
 $('go2').onclick=()=>{d.stage=3;save();open(clip.code)};
 
 /* ---------- รอบ 2 ตรวจทีละครั้ง ---------- */
-let cur=0;
-function ask(i){ cur=Math.min(Math.max(i,0),d.marks.length-1); d.stage=3; layout();
+let cur=0, gap=false;   // gap = ภาพอยู่ในช่วงที่แอปไม่ได้นับ
+const segAt=t=>d.marks.findIndex(m=>t>=m.a&&t<m.t);
+function ask(i){ gap=false; cur=Math.min(Math.max(i,0),d.marks.length-1); d.stage=3; layout();
   if(!d.marks.length){d.stage=1;return round1()}
   const m=d.marks[cur], p=cur?d.marks[cur-1].t:0;
   loop={kind:2,a:clip.start+Math.max(-.3,m.a!=null?m.a-.1:p-.5),b:clip.start+m.t+(m.a!=null?.1:.45)}; seek(loop.a); play(); drawQ() }
 function drawQ(){ const m=d.marks[cur], n=d.marks.length;
   $('nav').innerHTML=d.marks.map((x,i)=>`<button class="${x.v}" aria-current="${i===cur}" aria-label="ครั้งที่ ${i+1}">${i+1}${x.q?'?':''}</button>`).join('');
   [...$('nav').children].forEach((b,i)=>b.onclick=()=>ask(i)); const c=$('nav').children[cur]; $('nav').scrollLeft=c.offsetLeft-$('nav').clientWidth/2+22;
-  $('q').textContent=`ครั้งที่ ${cur+1} จาก ${n} ทำถูกท่าไหม`;
-  $('ans').innerHTML=`<button data-k="A" aria-pressed="${m.v==='ok'}"><b>ถูก</b></button>`+WHY.map((w,i)=>`<button data-k="${ABC[i+1]}" aria-pressed="${m.r.includes(w[0])}"><div><b>${w[1]}</b><span>${w[2]}</span></div></button>`).join('')+(app()&&!mineOf(m)?`<button class="whole" data-k="F" aria-pressed="${m.v==='no'}"><div><b>ไม่ใช่ 1 ครั้ง</b><span>แอปตัดพลาด</span></div></button>`:'');
+  $('q').textContent=gap?'ช่วงนี้แอปไม่ได้นับ':`ครั้งที่ ${cur+1} จาก ${n} ทำถูกท่าไหม`;
+  const tile=(k,on,name,desc,off,cls)=>`<button data-k="${k}" class="${cls||''}" aria-pressed="${!gap&&on}" ${gap||off?'disabled':''}><b>${k}</b><strong>${name}</strong><span>${desc}</span></button>`;
+  $('ans').innerHTML=tile('A',m.v==='ok','ถูก','แขนตึง ลงถึง กลับมาแขนตึง')+WHY.map((w,i)=>tile(ABC[i+1],m.r.includes(w[0]),w[1],w[2])).join('')+(app()?tile('F',m.v==='no','ไม่ใช่ 1 ครั้ง','แอปตัดพลาด',mineOf(m),'whole'):'');
   [...$('ans').children].forEach((b,i)=>b.onclick=()=>pick(i));
-  $('note').hidden=!m.r.includes('อ'); $('note').value=m.n; $('unsure').checked=m.q;
-  const rest=left(d); if(app()){ const o=mineOf(m); $('fixt').textContent='แก้ช่วงนี้ (รวมสองครั้ง หรือมีครั้งที่ตก)'; $('add').textContent='แยกเป็น 2 ครั้งตรงภาพนี้'; $('add').disabled=m.v==='no'; $('del').hidden=!o; $('del').textContent=o==='add'?'ลบครั้งที่เพิ่มไว้':'เลิกแยกช่วงนี้' } else { $('fixt').textContent='แก้ข้อนี้ (นับตก นับเกิน เวลาไม่ตรง)'; $('add').textContent='เพิ่มครั้งตรงภาพนี้'; $('add').disabled=false; $('del').hidden=false; $('del').textContent='ลบข้อนี้' }
-  $('early').hidden=$('late').hidden=app(); $('whole').hidden=!app(); $('next').disabled=!m.v; $('next').textContent=!m.v?'เลือกคำตอบก่อน':rest?'ข้อถัดไป':'ดูใบสรุป'; marksLine() }
+  $('note').hidden=gap||!m.r.includes('อ'); $('note').value=m.n; $('unsure').checked=m.q; $('unsure').disabled=gap;
+  const rest=left(d), o=app()?mineOf(m):'';
+  $('split').hidden=!app(); $('split').disabled=gap;
+  $('fixm').hidden=gap||!o; $('fixm').textContent=o==='add'?'ลบครั้งที่ '+(cur+1)+' ที่เพิ่มไว้':'รวมกลับเป็นครั้งเดียว (เลิกแบ่ง)';
+  $('fixt').textContent=app()?'ดูทั้งคลิป':'แก้ข้อนี้ (นับเกิน เวลาไม่ตรง)';
+  $('del').hidden=$('early').hidden=$('late').hidden=app(); $('whole').hidden=!app();
+  $('next').disabled=gap||!m.v; $('next').textContent=!m.v?'เลือกคำตอบก่อน':rest?'ข้อถัดไป':'ดูใบสรุป'; marksLine() }
+/* ภาพเลื่อนไปที่วินาที t: ข้อคำถามตามไปด้วย */
+function follow(t){ if(!app())return; const i=segAt(t), g=i<0; if(g===gap&&(g||i===cur))return; gap=g; if(!g)cur=i; clearTimeout(auto); drawQ() }
+function lineSeek(e){ const r=$('line').getBoundingClientRect(), t=Math.min(SECS-.01,Math.max(0,(e.clientX-r.left)/r.width*SECS)); loop=null; vid.pause(); cover(''); seek((clip.start||0)+t); follow(t) }
+$('line').onpointerdown=e=>{ if(view!=='work'||d.stage!==3)return; e.preventDefault(); try{$('line').setPointerCapture(e.pointerId)}catch(x){} lineSeek(e); $('line').onpointermove=lineSeek };
+$('line').onpointerup=$('line').onpointercancel=()=>{$('line').onpointermove=null};
 let auto=0;
 function pick(i){ clearTimeout(auto); const m=d.marks[cur];
   if(!i){ m.v='ok';m.r=[];m.n=''; save();drawQ(); const at=cur; if(left(d))auto=setTimeout(()=>{if(view==='work'&&cur===at)go()},280); return }
@@ -521,10 +537,16 @@ $('note').oninput=e=>{d.marks[cur].n=e.target.value;save()};
 $('unsure').onchange=e=>{d.marks[cur].q=e.target.checked;save();drawQ()};
 function btnPause(){ $('pause').textContent=vid.paused?'เล่นต่อ':'หยุดภาพ'; $('pause4').textContent=$('pause5').textContent=$('pause').textContent; }
 function toggle(){ if(vid.paused)play(); else{vid.pause();btnPause()} }
-$('pause').onclick=toggle; vid.onclick=()=>{if(loop)toggle()}; vid.onpause=vid.onplay=btnPause;
-$('add').onclick=()=>{ const t=r2(rel()); if(app()){ if(split(cur,t))ask(cur); return } if(t<0||t>SECS||d.marks.some(m=>Math.abs(m.t-t)<GAP))return toast('ตรงนี้ใกล้ครั้งที่มีอยู่แล้ว หยุดภาพตอนขึ้นสุดของครั้งที่ตกไป แล้วกดอีกที');
+$('pause').onclick=toggle; vid.onclick=()=>{if(loop||d.stage===3)toggle()}; vid.onpause=vid.onplay=btnPause;
+$('add').onclick=()=>{ const t=r2(rel());
+  if(app()){ const i=segAt(t); if(i>=0)return toast('ตรงนี้นับเป็นครั้งที่ '+(i+1)+' อยู่แล้ว แตะช่องว่างบนแถบเวลาเพื่อเพิ่ม หรือกด แบ่งครั้ง');
+    let l=-1; d.marks.forEach((m,k)=>{if(m.t<=t)l=k}); const a=l>=0?d.marks[l].t:0;
+    if(t>SECS||t-a<.5)return toast('แตะแถบเวลาไปตอนที่ครั้งที่ตกไปดันขึ้นสุด แล้วกดเพิ่มครั้งอีกที'); return addAt(l+1,a,t) }
+  if(t<0||t>SECS||d.marks.some(m=>Math.abs(m.t-t)<GAP))return toast('ตรงนี้ใกล้ครั้งที่มีอยู่แล้ว หยุดภาพตอนขึ้นสุดของครั้งที่ตกไป แล้วกดอีกที');
   const was=copy(); d.marks.push(mark(t)); d.marks.sort((a,b)=>a.t-b.t); const i=d.marks.findIndex(m=>m.t===t); if(d.marks[i+1])blank(d.marks[i+1]); save(); ask(i); toast('เพิ่มเป็นครั้งที่ '+(i+1)+' แล้ว',was) };
-$('del').onclick=()=>{ if(app())return ask(unfix(cur)); const was=copy(), n=cur+1; d.marks.splice(cur,1); if(d.marks[cur])blank(d.marks[cur]); save(); ask(cur); toast('ลบครั้งที่ '+n+' แล้ว',was) };
+$('split').onclick=()=>{ const t=r2(rel()), i=segAt(t); if(i<0)return toast('ช่วงนี้ยังไม่ได้นับ ให้กด เพิ่มครั้ง'); if(split(i,t))ask(i) };
+$('fixm').onclick=()=>ask(unfix(cur));
+$('del').onclick=()=>{ const was=copy(), n=cur+1; d.marks.splice(cur,1); if(d.marks[cur])blank(d.marks[cur]); save(); ask(cur); toast('ลบครั้งที่ '+n+' แล้ว',was) };
 const blank=m=>{m.v='';m.r=[];m.n=''};           // ช่วงคลิปของข้อถัดไปเปลี่ยน จึงให้ตอบใหม่
 const copy=()=>({m:JSON.stringify(d.marks),c:cur});
 const nudge=x=>()=>{ const m=d.marks[cur], t=r2(m.t+x), a=d.marks[cur-1], b=d.marks[cur+1]; if(t<0||t>SECS||a&&t-a.t<GAP||b&&b.t-t<GAP)return toast('เลื่อนไม่ได้แล้ว ชิดกับครั้งข้างเคียง'); m.t=t; save(); ask(cur) };
@@ -537,7 +559,7 @@ function toast(text,was,word,fn){ clearTimeout(tt); const t=$('toast'),b=t.lastE
 function tick(){ requestAnimationFrame(tick); if(view!=='work'||!clip)return; const t=rel();
   $('line').firstElementChild.style.width=Math.min(100,Math.max(0,t/SECS*100))+'%';
   $('tag').textContent=t<0?'รอเริ่ม':'วินาทีที่ '+f1(Math.min(t,SECS));
-  if(!loop)return;
+  if(!loop){ if(d.stage===3&&!vid.paused&&!vid.seeking)follow(t); return }
   if(loop.kind===1&&app()){ watchUI(); if(t>=SECS||vid.ended)ended(); return }
   if(loop.kind===1){ if($('tap').disabled!==!(t>=0&&t<SECS))tapText(); if(t>=SECS||vid.ended)ended() }
   else if(!vid.seeking&&(vid.currentTime>=loop.b||vid.ended)){ seek(loop.a); if(vid.ended)play() } }
@@ -563,7 +585,7 @@ function summary(){ show('sum'); const after=nextClip(); const ms=d.marks, all1=
  } }
 async function back2(i){ delete d.sent; const keep=d.marks[i].v; d.marks[i].v=''; await open(clip.code); d.marks[i].v=keep; save(); ask(i) }
 
-$('back').onclick=()=>{clearTimeout(auto);if(app()&&d.stage===1&&loop){d.pos=r2(Math.max(0,rel()));save()}if(dirty.size)push();home()};
+$('back').onclick=()=>{clearTimeout(auto);delete d.watch;if(app()&&d.stage===1&&loop){d.pos=r2(Math.max(0,rel()));save()}if(dirty.size)push();home()};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&dirty.size)push();if(document.hidden&&view==='work'){vid.pause();if(d.stage===1&&loop){loop=null;if(app()){d.pos=r2(Math.max(0,rel()));watch()}else round1()}else if(loop)cover('แตะเพื่อเล่นต่อ',play)}});
 
 async function start(){ show('home'); $('how').hidden=false; $('own').hidden=true; $('lanes').innerHTML='<div class="wrap" style="color:var(--on);padding-block:24px;font-size:19px">กำลังอ่านรายการคลิป</div>';
