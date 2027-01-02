@@ -90,6 +90,10 @@ button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:tran
 .spd button+button{border-left:2px solid var(--track)}
 .spd [aria-pressed=true]{background:var(--track);color:var(--on)}
 #r2 .tools button{font-weight:700}
+#r2 .tools button{font-size:14px;padding-inline:2px;white-space:nowrap}
+#merge[aria-expanded=true]{background:var(--soft);border-color:var(--ink)}
+#joins button,#unjoin{font-size:15px}
+#unjoin{border:2px solid var(--ok);background:var(--okbg);font-weight:700}
 #fixm{border:2px solid var(--ok);background:var(--okbg);font-weight:700}
 #work[data-pane="3"] #line{height:38px;cursor:pointer;touch-action:none}
 #work[data-pane="3"] #line s.seg{line-height:28px;font-size:14px}
@@ -260,8 +264,10 @@ td button{border:0;background:none;text-decoration:underline;min-height:36px;pad
         <div id="ans"></div>
         <input type="text" id="note" maxlength="60" placeholder="ผิดเพราะอะไร เช่น หลุดกล้อง" aria-label="เหตุผลอื่น">
         <div class="spd" data-speed></div>
-        <div class="tools"><button class="plain" id="add">＋ เพิ่มครั้ง</button><button class="plain" id="split">✂ แบ่งครั้ง</button><button class="plain" id="pause"></button></div>
+        <div class="tools"><button class="plain" id="add">＋ เพิ่มครั้ง</button><button class="plain" id="split">✂ แบ่งครั้ง</button><button class="plain" id="merge" aria-expanded="false">⛓ รวมครั้ง</button><button class="plain" id="pause"></button></div>
         <button class="plain" id="fixm" hidden></button>
+        <button class="plain" id="unjoin" hidden></button>
+        <div class="tools" id="joins"><button class="plain" id="joinp">⇤ รวมกับครั้งก่อน</button><button class="plain" id="joinn">รวมกับครั้งถัดไป ⇥</button></div>
         <div id="nav"></div>
         <button class="main" id="next">ข้อถัดไป</button>
         <p class="dim">ผิดเลือกได้มากกว่า 1 ข้อ แตะแถบเวลาเพื่อไปดูช่วงอื่น ช่องว่างคือช่วงที่แอปไม่ได้นับ</p>
@@ -336,7 +342,7 @@ function home(){
 function copyText(b,t){ let i=b.parentNode.querySelector('input'); if(!i){i=document.createElement('input');i.type='text';i.readOnly=true;b.parentNode.append(i)} i.value=t; i.focus(); i.select(); i.setSelectionRange(0,t.length);
   let ok=false; try{ok=document.execCommand('copy')}catch(e){} b.textContent=ok?'คัดลอกแล้ว':'คัดลอกจากช่องล่าง'; if(ok)i.remove() }
 function own(){ const o=$('own');
-  if(CLIPS.some(c=>c.seg)){ document.querySelector('#how h2').textContent='กดเริ่มแล้วตอบได้เลย'; document.querySelector('#how ol').innerHTML='<li>หน้านี้เล่นวนให้ทีละครั้ง ถูก 1 ครั้งคือแขนตึง ลงถึง แล้วกลับมาแขนตึง กด A ถ้าถูก ถ้าผิดเลือก B ถึง E ได้มากกว่า 1 ข้อ</li><li>ถ้าแอปตกไปหรือรวมสองครั้ง (ขึ้นไม่สุดแล้วลงต่อ นับเป็นสองครั้ง) แตะแถบเวลาไปตรงนั้น แล้วกด เพิ่มครั้ง หรือ แบ่งครั้ง กดผิดแก้คืนได้</li>'+(CLIPS.some(c=>!c.seg)?'<li>คลิปที่แอปไม่ได้ตัดมาให้ ให้แตะนับก่อน แล้วค่อยตรวจท่า</li>':'') }
+  if(CLIPS.some(c=>c.seg)){ document.querySelector('#how h2').textContent='กดเริ่มแล้วตอบได้เลย'; document.querySelector('#how ol').innerHTML='<li>หน้านี้เล่นวนให้ทีละครั้ง ถูก 1 ครั้งคือแขนตึง ลงถึง แล้วกลับมาแขนตึง กด A ถ้าถูก ถ้าผิดเลือก B ถึง E ได้มากกว่า 1 ข้อ</li><li>ถ้าแอปตกไปหรือรวมสองครั้ง (ขึ้นไม่สุดแล้วลงต่อ นับเป็นสองครั้ง) แตะแถบเวลาไปตรงนั้น แล้วกด เพิ่มครั้ง หรือ แบ่งครั้ง ถ้าแอปตัด 1 ครั้งเป็น 2 ช่วง ให้กด รวมครั้ง กดผิดแก้คืนได้</li>'+(CLIPS.some(c=>!c.seg)?'<li>คลิปที่แอปไม่ได้ตัดมาให้ ให้แตะนับก่อน แล้วค่อยตรวจท่า</li>':'') }
   const sent=CLIPS.filter(c=>all[c.code].sent).length; $('sub').textContent=me.own&&!me.counts?'โหมดครูที่ปรึกษา ลองนับได้ ผลของคุณไม่ถูกนำไปคิด':'คุณนับในชื่อ “'+me.name+'” '+(!CLIPS.length?'':sent===CLIPS.length?'ส่งครบทุกคลิปแล้ว ขอบคุณครับ':(sent?'ส่งแล้ว '+sent+' จาก '+CLIPS.length+' คลิป แตะคลิปถัดไปได้เลย':'แตะคลิปแรกได้เลย')+' ทำค้างไว้แล้วกลับมาต่อได้');
   if(!CLIPS.length)$('lanes').innerHTML='<div class="wrap" style="color:var(--on);padding-block:24px;font-size:19px">'+(me.own?(me.waiting.length?'ยังไม่มีคลิปที่พร้อมให้นับ ดูด้านล่าง':'ยังไม่มีคลิปในโฟลเดอร์'):'ยังไม่มีคลิปให้นับ')+'</div>';
   o.hidden=!me.own; myself(); if(!me.own)return; const active=me.people.filter(p=>!p.out), big=CLIPS.filter(c=>c.size>30*1048576), none=me.waiting.filter(w=>!w.why).map(w=>w.code);
@@ -502,10 +508,19 @@ $('go2').onclick=()=>{d.stage=3;save();open(clip.code)};
 /* ---------- รอบ 2 ตรวจทีละครั้ง ---------- */
 let cur=0, gap=false;   // gap = ภาพอยู่ในช่วงที่แอปไม่ได้นับ
 const segAt=t=>d.marks.findIndex(m=>t>=m.a&&t<m.t);
-function ask(i){ gap=false; cur=Math.min(Math.max(i,0),d.marks.length-1); d.stage=3; layout();
+/* แอปตัด 1 ครั้งเป็น 2 ช่วง: ช่วงหน้าเก็บเป็น "ไม่ใช่ 1 ครั้ง" (ชีทนับเป็นแอปตัดเกิน) คำตอบอยู่ที่ช่วงหลังซึ่งแขนเหยียดจบจริง */
+const whole=m=>Boolean(m)&&m.s!=null&&!m.sp;                       // ช่วงของแอปที่ยังไม่ได้แบ่ง
+const headOf=i=>{ let k=i; while(k>0&&whole(d.marks[k-1])&&d.marks[k-1].v==='no')k--; return k };   // ช่วงแรกของกลุ่มที่รวมกัน
+const tailOf=i=>{ let k=i; while(whole(d.marks[k])&&d.marks[k].v==='no'&&whole(d.marks[k+1]))k++; return k };
+function join(next){ const was=copy(), t=tailOf(cur), h=headOf(t), a=next?t:h-1, b=a+1; if(!whole(d.marks[a])||!whole(d.marks[b]))return;
+  Object.assign(d.marks[a],{v:'no',r:[],n:'',q:false}); const e=tailOf(b); blank(d.marks[e]); d.marks[e].q=false; save(); ask(e); toast('รวมเป็นครั้งเดียวแล้ว ดูให้จบแล้วตอบอีกที',was) }
+function unjoin(){ const was=copy(), h=headOf(cur); for(let k=h;k<cur;k++)d.marks[k].v=''; blank(d.marks[cur]); save(); ask(cur); toast('แยกกลับเป็นช่วงของแอปแล้ว',was) }
+let merging=-1;   // ข้อที่กำลังเลือกว่าจะรวมกับข้างไหน
+function ask(i){ merging=-1; gap=false; cur=Math.min(Math.max(i,0),d.marks.length-1); d.stage=3; layout();
   if(!d.marks.length){d.stage=1;return round1()}
   const m=d.marks[cur], p=cur?d.marks[cur-1].t:0;
-  loop={kind:2,a:clip.start+Math.max(-.3,m.a!=null?m.a-.1:p-.5),b:clip.start+m.t+(m.a!=null?.1:.45)}; seek(loop.a); play(); drawQ() }
+  const from=m.v==='no'?m.a:d.marks[headOf(cur)].a;
+  loop={kind:2,a:clip.start+Math.max(-.3,m.a!=null?from-.1:p-.5),b:clip.start+m.t+(m.a!=null?.1:.45)}; seek(loop.a); play(); drawQ() }
 function drawQ(){ const m=d.marks[cur], n=d.marks.length;
   $('nav').innerHTML=d.marks.map((x,i)=>`<button class="${x.v}" aria-current="${i===cur}" aria-label="ครั้งที่ ${i+1}">${i+1}${x.q?'?':''}</button>`).join('');
   [...$('nav').children].forEach((b,i)=>b.onclick=()=>ask(i)); const c=$('nav').children[cur]; $('nav').scrollLeft=c.offsetLeft-$('nav').clientWidth/2+22;
@@ -517,6 +532,9 @@ function drawQ(){ const m=d.marks[cur], n=d.marks.length;
   const rest=left(d), o=app()?mineOf(m):'';
   $('split').hidden=!app(); $('split').disabled=gap;
   $('fixm').hidden=gap||!o; $('fixm').textContent=o==='add'?'ลบครั้งที่ '+(cur+1)+' ที่เพิ่มไว้':'รวมกลับเป็นครั้งเดียว (เลิกแบ่ง)';
+  const me1=!gap&&app()&&whole(m)&&m.v!=='no', h=me1?headOf(cur):cur;
+  $('unjoin').hidden=!(me1&&h<cur); $('unjoin').textContent='เลิกรวม (กลับเป็น '+(cur-h+1)+' ช่วง)';
+  $('merge').hidden=!app(); $('merge').disabled=!(me1&&(whole(d.marks[h-1])||whole(d.marks[cur+1]))); $('merge').setAttribute('aria-expanded',me1&&merging===cur); $('joins').hidden=!(me1&&merging===cur); $('joinp').disabled=!(me1&&whole(d.marks[h-1])); $('joinn').disabled=!(me1&&whole(d.marks[cur+1]));
   $('fixt').textContent=app()?'ดูทั้งคลิป':'แก้ข้อนี้ (นับเกิน เวลาไม่ตรง)';
   $('del').hidden=$('early').hidden=$('late').hidden=app(); $('whole').hidden=!app();
   $('next').disabled=gap||!m.v; $('next').textContent=!m.v?'เลือกคำตอบก่อน':rest?'ข้อถัดไป':'ดูใบสรุป'; marksLine() }
@@ -546,6 +564,7 @@ $('add').onclick=()=>{ const t=r2(rel());
   const was=copy(); d.marks.push(mark(t)); d.marks.sort((a,b)=>a.t-b.t); const i=d.marks.findIndex(m=>m.t===t); if(d.marks[i+1])blank(d.marks[i+1]); save(); ask(i); toast('เพิ่มเป็นครั้งที่ '+(i+1)+' แล้ว',was) };
 $('split').onclick=()=>{ const t=r2(rel()), i=segAt(t); if(i<0)return toast('ช่วงนี้ยังไม่ได้นับ ให้กด เพิ่มครั้ง'); if(split(i,t))ask(i) };
 $('fixm').onclick=()=>ask(unfix(cur));
+$('merge').onclick=()=>{merging=merging===cur?-1:cur;drawQ()}; $('joinp').onclick=()=>join(false); $('joinn').onclick=()=>join(true); $('unjoin').onclick=unjoin;
 $('del').onclick=()=>{ const was=copy(), n=cur+1; d.marks.splice(cur,1); if(d.marks[cur])blank(d.marks[cur]); save(); ask(cur); toast('ลบครั้งที่ '+n+' แล้ว',was) };
 const blank=m=>{m.v='';m.r=[];m.n=''};           // ช่วงคลิปของข้อถัดไปเปลี่ยน จึงให้ตอบใหม่
 const copy=()=>({m:JSON.stringify(d.marks),c:cur});
