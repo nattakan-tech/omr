@@ -512,8 +512,10 @@ const segAt=t=>d.marks.findIndex(m=>t>=m.a&&t<m.t);
 const whole=m=>Boolean(m)&&m.s!=null&&!m.sp;                       // ช่วงของแอปที่ยังไม่ได้แบ่ง
 const headOf=i=>{ let k=i; while(k>0&&whole(d.marks[k-1])&&d.marks[k-1].v==='no')k--; return k };   // ช่วงแรกของกลุ่มที่รวมกัน
 const tailOf=i=>{ let k=i; while(whole(d.marks[k])&&d.marks[k].v==='no'&&whole(d.marks[k+1]))k++; return k };
-function join(next){ const was=copy(), t=tailOf(cur), h=headOf(t), a=next?t:h-1, b=a+1; if(!whole(d.marks[a])||!whole(d.marks[b]))return;
-  Object.assign(d.marks[a],{v:'no',r:[],n:'',q:false}); const e=tailOf(b); blank(d.marks[e]); d.marks[e].q=false; save(); ask(e); toast('รวมเป็นครั้งเดียวแล้ว ดูให้จบแล้วตอบอีกที',was) }
+function join(next){ const was=copy(), m=d.marks[cur], e=next?cur+1:cur, a=next?cur:(m.v==='no'?cur:headOf(cur))-1;   // ช่วง a ถึง e รวมเป็นครั้งเดียว คำตอบอยู่ที่ช่วง e
+  if(!whole(d.marks[a])||!whole(d.marks[e]))return;
+  for(let k=a;k<e;k++)Object.assign(d.marks[k],{v:'no',r:[],n:'',q:false});
+  blank(d.marks[e]); d.marks[e].q=false; save(); ask(e); toast('รวมเป็นครั้งเดียวแล้ว ดูให้จบแล้วตอบอีกที',was) }
 function unjoin(){ const was=copy(), h=headOf(cur); for(let k=h;k<cur;k++)d.marks[k].v=''; blank(d.marks[cur]); save(); ask(cur); toast('แยกกลับเป็นช่วงของแอปแล้ว',was) }
 let merging=-1;   // ข้อที่กำลังเลือกว่าจะรวมกับข้างไหน
 function ask(i){ merging=-1; gap=false; cur=Math.min(Math.max(i,0),d.marks.length-1); d.stage=3; layout();
@@ -532,9 +534,9 @@ function drawQ(){ const m=d.marks[cur], n=d.marks.length;
   const rest=left(d), o=app()?mineOf(m):'';
   $('split').hidden=!app(); $('split').disabled=gap;
   $('fixm').hidden=gap||!o; $('fixm').textContent=o==='add'?'ลบครั้งที่ '+(cur+1)+' ที่เพิ่มไว้':'รวมกลับเป็นครั้งเดียว (เลิกแบ่ง)';
-  const me1=!gap&&app()&&whole(m)&&m.v!=='no', h=me1?headOf(cur):cur;
+  const can=!gap&&app()&&whole(m), me1=can&&m.v!=='no', h=me1?headOf(cur):cur;   // ช่วงที่ตอบ F ไว้แล้วก็รวมได้
   $('unjoin').hidden=!(me1&&h<cur); $('unjoin').textContent='เลิกรวม (กลับเป็น '+(cur-h+1)+' ช่วง)';
-  $('merge').hidden=!app(); $('merge').disabled=!(me1&&(whole(d.marks[h-1])||whole(d.marks[cur+1]))); $('merge').setAttribute('aria-expanded',me1&&merging===cur); $('joins').hidden=!(me1&&merging===cur); $('joinp').disabled=!(me1&&whole(d.marks[h-1])); $('joinn').disabled=!(me1&&whole(d.marks[cur+1]));
+  $('merge').hidden=!app(); $('merge').disabled=!(can&&(whole(d.marks[h-1])||whole(d.marks[cur+1]))); $('merge').setAttribute('aria-expanded',can&&merging===cur); $('joins').hidden=!(can&&merging===cur); $('joinp').disabled=!(can&&whole(d.marks[h-1])); $('joinn').disabled=!(can&&whole(d.marks[cur+1]));
   $('fixt').textContent=app()?'ดูทั้งคลิป':'แก้ข้อนี้ (นับเกิน เวลาไม่ตรง)';
   $('del').hidden=$('early').hidden=$('late').hidden=app(); $('whole').hidden=!app();
   $('next').disabled=gap||!m.v; $('next').textContent=!m.v?'เลือกคำตอบก่อน':rest?'ข้อถัดไป':'ดูใบสรุป'; marksLine() }
